@@ -1,0 +1,634 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Editor } from '@tiptap/core';
+import { useEditor } from '@tiptap/react';
+import { AppBar, type SaveState } from '../components/AppBar';
+import { EditorPane, type MarginPreset } from '../components/EditorPane';
+import { FindBar } from '../components/FindBar';
+import { Modal } from '../components/Modal';
+import { Ribbon } from '../components/Ribbon';
+import { Sidebar } from '../components/Sidebar';
+import { StatusBar } from '../components/StatusBar';
+import { useToast } from '../components/Toasts';
+import { buildExtensions } from '../editor/extensions';
+import { useEditorTick, useTheme } from '../lib/hooks';
+import { clamp, docxFileName, stripExtension } from '../lib/utils';
+import { downloadBlob } from '../io/download';
+import { exportHtml } from '../io/exportHtml';
+import { jsonToHtml } from '../io/jsonToHtml';
+import {
+  createDocument,
+  deleteDocument,
+  duplicateDocument,
+  emptyDocument,
+  getDocument,
+  listDocuments,
+  renameDocument,
+  saveDocument,
+  type DocRecord,
+} from '../store/documents';
+
+const MARGINS_KEY = 'docflow:margins';
+
+function normalizeUrl(input: string): string {
+  const value = input.trim();
+  if (!value) return '';
+  if (/^javascript:/i.test(value)) return '';
+  if (/^(https?:|mailto:|tel:)/i.test(value)) return value;
+  if (value.startsWith('//')) return `https:${value}`;
+  if (/^[\w-]+(\.[\w-]+)+(\/|$)/.test(value)) return `https://${value}`;
+  return value;
+}
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ''));
+    reader.onerror = () => reject(reader.error ?? new Error('Не удалось прочитать файл'));
+    reader.readAsDataURL(file);
+  });
+}
+
+export function Workspace() {
+  const toast = useToast();
+  const [theme, toggleTheme] = useTheme();
+
+  const [documents, setDocuments] = useState<DocRecord[]>([]);
+  const [currentId, setCurrentId] = useState<string | null>(null);
+  const [title, setTitle] = useState('Без названия');
+  const [saveState, setSaveState] = useState<SaveState>('saved');
+  const [search, setSearch] = useState('');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [findOpen, setFindOpen] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [margins, setMargins] = useState<MarginPreset>(
+    () => (localStorage.getItem(MARGINS_KEY) as MarginPreset | null) ?? 'normal',
+  );
+
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkUrl, setLinkUrl] = useState('');
+  const [linkText, setLinkText] = useState('');
+  const [linkHasSelection, setLinkHasSelection] = useState(false);
+
+  const [renameTarget, setRenameTarget] = useState<DocRecord | null>(null);
+  const [renameValue, setRenameValue] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<DocRecord | null>(null);
+
+  const currentIdRef = useRef<string | null>(null);
+  const editorRef = useRef<Editor | null>(null);
+  const saveTimer = useRef<number | undefined>(undefined);
+  const titleTimer = useRef<number | undefined>(undefined);
+  const docxInput = useRef<HTMLInputElement | null>(null);
+  const imageInput = useRef<HTMLInputElement | null>(null);
+  const persistRef = useRef<() => Promise<void>>(async () => {});
+
+  const refreshList = useCallback(async () => {
+    setDocuments(await listDocuments());
+  }, []);
+
+  const persist = useCallback(async () => {
+    const id = currentIdRef.current;
+    const instance = editorRef.current;
+    if (!id || !instance) return;
+    setSaveState('saving');
+    try {
+      await saveDocument(id, { content: instance.getJSON() });
+      setSaveState('saved');
+      await refreshList();
+    } catch {
+      setSaveState('dirty');
+      toast('Не удалось сохранить документ', 'error');
+    }
+  }, [refreshList, toast]);
+
+  useEffect(() => {
+    persistRef.current = persist;
+  }, [persist]);
+
+  const scheduleSave = useCallback(() => {
+    setSaveState('dirty');
+    if (saveTimer.current !== undefined) window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(() => {
+      saveTimer.current = undefined;
+      void persistRef.current();
+    }, 800);
+  }, []);
+
+  const scheduleSaveRef = useRef(scheduleSave);
+  useEffect(() => {
+    scheduleSaveRef.current = scheduleSave;
+  }, [scheduleSave]);
+
+  const editor = useEditor({
+    extensions: buildExtensions(),
+    content: emptyDocument(),
+    autofocus: false,
+    editorProps: {
+      attributes: {
+        class: 'tiptap',
+        spellcheck: 'true',
+        'aria-label': 'Текст документа',
+      },
+      handlePaste: (_view, event) => {
+        const items = event.clipboardData?.items;
+        if (!items) return false;
+        for (const item of Array.from(items)) {
+          if (item.type.startsWith('image/')) {
+            const file = item.getAsFile();
+            if (file) {
+              void readFileAsDataUrl(file).then((src) => {
+                editorRef.current?.chain().focus().setImage({ src }).run();
+              });
+              return true;
+            }
+          }
+        }
+        return false;
+      },
+    },
+    onUpdate: () => {
+      scheduleSaveRef.current();
+    },
+  });
+
+  useEffect(() => {
+    editorRef.current = editor;
+  }, [editor]);
+
+  const tick = useEditorTick(editor);
+
+  // Первичная загрузка списка документов.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const list = await listDocuments();
+      if (cancelled) return;
+      if (list.length > 0) {
+        setDocuments(list);
+        currentIdRef.current = list[0]?.id ?? null;
+        setCurrentId(list[0]?.id ?? null);
+        setSidebarOpen(false);
+      } else {
+        const created = await createDocument();
+        if (cancelled) return;
+        setDocuments([created]);
+        currentIdRef.current = created.id;
+        setCurrentId(created.id);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Загрузка содержимого при переключении документа.
+  useEffect(() => {
+    if (!editor || !currentId) return;
+    let cancelled = false;
+    void (async () => {
+      const record = await getDocument(currentId);
+      if (cancelled || !record) return;
+      editor.commands.setContent(record.content, { emitUpdate: false });
+      editor.commands.clearSearch();
+      setTitle(record.title);
+      setSaveState('saved');
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [editor, currentId]);
+
+  useEffect(() => {
+    localStorage.setItem(MARGINS_KEY, margins);
+  }, [margins]);
+
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') void persistRef.current();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, []);
+
+  const flush = useCallback(async () => {
+    if (saveTimer.current !== undefined) {
+      window.clearTimeout(saveTimer.current);
+      saveTimer.current = undefined;
+    }
+    await persistRef.current();
+  }, []);
+
+  const selectDocument = useCallback(
+    async (id: string) => {
+      if (id === currentIdRef.current) {
+        setSidebarOpen(false);
+        return;
+      }
+      await flush();
+      currentIdRef.current = id;
+      setCurrentId(id);
+      setSidebarOpen(false);
+    },
+    [flush],
+  );
+
+  const createNew = useCallback(async () => {
+    await flush();
+    const created = await createDocument();
+    await refreshList();
+    currentIdRef.current = created.id;
+    setCurrentId(created.id);
+    setTitle(created.title);
+    setSidebarOpen(false);
+    toast('Создан новый документ');
+  }, [flush, refreshList, toast]);
+
+  const onTitleChange = useCallback(
+    (value: string) => {
+      setTitle(value);
+      setSaveState('dirty');
+      if (titleTimer.current !== undefined) window.clearTimeout(titleTimer.current);
+      titleTimer.current = window.setTimeout(() => {
+        titleTimer.current = undefined;
+        const id = currentIdRef.current;
+        if (!id) return;
+        void renameDocument(id, value).then(async () => {
+          setSaveState('saved');
+          await refreshList();
+        });
+      }, 450);
+    },
+    [refreshList],
+  );
+
+  const saveDocx = useCallback(async () => {
+    if (!editor) return;
+    try {
+      await flush();
+      const { exportDocx } = await import('../io/exportDocx');
+      const blob = await exportDocx(editor.getJSON(), title);
+      downloadBlob(blob, docxFileName(title));
+      toast('Файл .docx скачан');
+    } catch {
+      toast('Не удалось собрать .docx', 'error');
+    }
+  }, [editor, flush, title, toast]);
+
+  const exportHtmlFile = useCallback(() => {
+    if (!editor) return;
+    const html = exportHtml(jsonToHtml(editor.getJSON()), title);
+    downloadBlob(new Blob([html], { type: 'text/html;charset=utf-8' }), `${title || 'Документ'}.html`);
+    toast('HTML-файл скачан');
+  }, [editor, title, toast]);
+
+  const handleDocxFile = useCallback(
+    async (file: File) => {
+      try {
+        const { importDocx } = await import('../io/importDocx');
+        const { html, warnings } = await importDocx(file);
+        const temporary = new Editor({ extensions: buildExtensions(), content: html });
+        const content = temporary.getJSON();
+        temporary.destroy();
+
+        await flush();
+        const created = await createDocument({
+          title: stripExtension(file.name),
+          content,
+        });
+        await refreshList();
+        currentIdRef.current = created.id;
+        setCurrentId(created.id);
+        setTitle(created.title);
+        toast(
+          warnings.length > 0
+            ? `Документ открыт. Замечаний конвертера: ${warnings.length}`
+            : 'Документ .docx открыт',
+        );
+      } catch {
+        toast('Не удалось открыть .docx. Проверьте, что это документ Word.', 'error');
+      }
+    },
+    [flush, refreshList, toast],
+  );
+
+  const insertImageFile = useCallback(
+    async (file: File) => {
+      try {
+        const src = await readFileAsDataUrl(file);
+        editorRef.current?.chain().focus().setImage({ src, alt: file.name }).run();
+      } catch {
+        toast('Не удалось вставить изображение', 'error');
+      }
+    },
+    [toast],
+  );
+
+  const openLinkDialog = useCallback(() => {
+    if (!editor) return;
+    const { from, to } = editor.state.selection;
+    const selected = editor.state.doc.textBetween(from, to, ' ');
+    setLinkText(selected);
+    setLinkHasSelection(Boolean(selected));
+    setLinkUrl(String(editor.getAttributes('link').href ?? ''));
+    setLinkOpen(true);
+  }, [editor]);
+
+  const applyLink = useCallback(() => {
+    if (!editor) return;
+    const url = normalizeUrl(linkUrl);
+    if (!url) {
+      toast('Введите корректный адрес ссылки', 'error');
+      return;
+    }
+    if (linkHasSelection) {
+      editor.chain().focus().extendMarkRange('link').setLink({ href: url }).run();
+    } else {
+      editor
+        .chain()
+        .focus()
+        .insertContent({
+          type: 'text',
+          text: linkText.trim() || url,
+          marks: [{ type: 'link', attrs: { href: url } }],
+        })
+        .run();
+    }
+    setLinkOpen(false);
+    toast('Ссылка добавлена');
+  }, [editor, linkHasSelection, linkText, linkUrl, toast]);
+
+  const fitWidth = useCallback(() => {
+    const canvas = document.querySelector<HTMLElement>('.canvas');
+    const available = (canvas?.clientWidth ?? 900) - 52;
+    setZoom(clamp(Math.round((available / 794) * 100) / 100, 0.5, 2));
+  }, []);
+
+  // Горячие клавиши приложения.
+  useEffect(() => {
+    const handler = (event: KeyboardEvent) => {
+      const mod = event.metaKey || event.ctrlKey;
+      if (!mod) return;
+      const key = event.key.toLowerCase();
+      if (key === 'f') {
+        event.preventDefault();
+        setFindOpen(true);
+      } else if (key === 's') {
+        event.preventDefault();
+        void saveDocx();
+      } else if (key === 'o') {
+        event.preventDefault();
+        docxInput.current?.click();
+      } else if (key === 'k') {
+        event.preventDefault();
+        openLinkDialog();
+      }
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, [openLinkDialog, saveDocx]);
+
+  const onDeleteConfirm = useCallback(async () => {
+    if (!deleteTarget) return;
+    const removedId = deleteTarget.id;
+    setDeleteTarget(null);
+    await deleteDocument(removedId);
+    let list = await listDocuments();
+    if (list.length === 0) {
+      const created = await createDocument();
+      list = [created];
+    }
+    setDocuments(list);
+    if (removedId === currentIdRef.current) {
+      const next = list[0];
+      if (next) {
+        currentIdRef.current = next.id;
+        setCurrentId(next.id);
+      }
+    }
+    toast('Документ удалён');
+  }, [deleteTarget, toast]);
+
+  const onDuplicate = useCallback(
+    async (doc: DocRecord) => {
+      await duplicateDocument(doc.id);
+      await refreshList();
+      toast('Создана копия документа');
+    },
+    [refreshList, toast],
+  );
+
+  const onRenameSubmit = useCallback(async () => {
+    if (!renameTarget) return;
+    const updated = await renameDocument(renameTarget.id, renameValue);
+    setRenameTarget(null);
+    await refreshList();
+    if (updated.id === currentIdRef.current) setTitle(updated.title);
+    toast('Документ переименован');
+  }, [refreshList, renameTarget, renameValue, toast]);
+
+  const words = editor?.storage.characterCount.words() ?? 0;
+  const characters = editor?.storage.characterCount.characters() ?? 0;
+  const pages = (() => {
+    if (!editor) return 1;
+    const height = (editor.view.dom as HTMLElement).scrollHeight ?? 0;
+    return Math.max(1, Math.ceil(height / 960));
+  })();
+  void tick;
+
+  return (
+    <div className="app" data-theme={theme}>
+      <AppBar
+        title={title}
+        onTitleChange={onTitleChange}
+        saveState={saveState}
+        theme={theme}
+        onToggleTheme={toggleTheme}
+        onNew={() => void createNew()}
+        onOpenDocx={() => docxInput.current?.click()}
+        onSaveDocx={() => void saveDocx()}
+        onExportHtml={exportHtmlFile}
+        onPrint={() => window.print()}
+        onToggleSidebar={() => setSidebarOpen((value) => !value)}
+        onGoHome={() => setSidebarOpen(false)}
+      />
+
+      {editor ? (
+        <>
+          <Ribbon
+            editor={editor}
+            onFind={() => setFindOpen(true)}
+            onInsertImage={() => imageInput.current?.click()}
+            onInsertLink={openLinkDialog}
+            margins={margins}
+            onMarginsChange={setMargins}
+            zoom={zoom}
+            onZoomChange={setZoom}
+            onFitWidth={fitWidth}
+          />
+
+          <FindBar editor={editor} open={findOpen} onClose={() => setFindOpen(false)} />
+
+          <div className="workspace">
+            <Sidebar
+              documents={documents}
+              currentId={currentId}
+              search={search}
+              onSearchChange={setSearch}
+              onSelect={(id) => void selectDocument(id)}
+              onCreate={() => void createNew()}
+              onImport={() => docxInput.current?.click()}
+              onRename={(doc) => {
+                setRenameTarget(doc);
+                setRenameValue(doc.title);
+              }}
+              onDuplicate={(doc) => void onDuplicate(doc)}
+              onDelete={(doc) => setDeleteTarget(doc)}
+              open={sidebarOpen}
+              onClose={() => setSidebarOpen(false)}
+            />
+
+            <EditorPane editor={editor} zoom={zoom} margins={margins} />
+          </div>
+
+          <StatusBar
+            words={words}
+            characters={characters}
+            pages={pages}
+            zoom={zoom}
+            onZoomChange={setZoom}
+            saveState={saveState}
+          />
+        </>
+      ) : (
+        <div className="app-loading" role="status">
+          Загружаем редактор…
+        </div>
+      )}
+
+      <input
+        ref={docxInput}
+        type="file"
+        accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) void handleDocxFile(file);
+          event.target.value = '';
+        }}
+      />
+      <input
+        ref={imageInput}
+        type="file"
+        accept="image/png,image/jpeg,image/gif,image/webp"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) void insertImageFile(file);
+          event.target.value = '';
+        }}
+      />
+
+      {linkOpen ? (
+        <Modal
+          title="Ссылка"
+          onClose={() => setLinkOpen(false)}
+          footer={
+            <>
+              {linkHasSelection || editor?.isActive('link') ? (
+                <button
+                  className="btn btn--danger"
+                  onClick={() => {
+                    editor?.chain().focus().unsetLink().run();
+                    setLinkOpen(false);
+                  }}
+                >
+                  Удалить ссылку
+                </button>
+              ) : null}
+              <button className="btn" onClick={() => setLinkOpen(false)}>
+                Отмена
+              </button>
+              <button className="btn btn--primary" onClick={applyLink}>
+                Применить
+              </button>
+            </>
+          }
+        >
+          <label className="field">
+            <span className="field__label">Адрес</span>
+            <input
+              className="text-input"
+              value={linkUrl}
+              placeholder="https://example.com"
+              onChange={(event) => setLinkUrl(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') applyLink();
+              }}
+            />
+          </label>
+          {!linkHasSelection ? (
+            <label className="field">
+              <span className="field__label">Текст ссылки (необязательно)</span>
+              <input
+                className="text-input"
+                value={linkText}
+                placeholder="Например: наш сайт"
+                onChange={(event) => setLinkText(event.target.value)}
+              />
+            </label>
+          ) : null}
+        </Modal>
+      ) : null}
+
+      {renameTarget ? (
+        <Modal
+          title="Переименовать документ"
+          onClose={() => setRenameTarget(null)}
+          footer={
+            <>
+              <button className="btn" onClick={() => setRenameTarget(null)}>
+                Отмена
+              </button>
+              <button className="btn btn--primary" onClick={() => void onRenameSubmit()}>
+                Сохранить
+              </button>
+            </>
+          }
+        >
+          <label className="field">
+            <span className="field__label">Название</span>
+            <input
+              className="text-input"
+              value={renameValue}
+              maxLength={120}
+              onChange={(event) => setRenameValue(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') void onRenameSubmit();
+              }}
+            />
+          </label>
+        </Modal>
+      ) : null}
+
+      {deleteTarget ? (
+        <Modal
+          title="Удалить документ?"
+          onClose={() => setDeleteTarget(null)}
+          footer={
+            <>
+              <button className="btn" onClick={() => setDeleteTarget(null)}>
+                Отмена
+              </button>
+              <button className="btn btn--danger" onClick={() => void onDeleteConfirm()}>
+                Удалить
+              </button>
+            </>
+          }
+        >
+          <p className="modal__text">
+            «{deleteTarget.title}» будет удалён из этого браузера. Действие нельзя отменить.
+          </p>
+        </Modal>
+      ) : null}
+    </div>
+  );
+}

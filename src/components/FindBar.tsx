@@ -1,0 +1,127 @@
+import { useEffect, useRef, useState } from 'react';
+import type { Editor } from '@tiptap/core';
+import { ChevronDown, ChevronUp, Search, X } from 'lucide-react';
+import { FindReplaceKey } from '../editor/findReplace';
+import { useEditorTick } from '../lib/hooks';
+
+interface FindBarProps {
+  editor: Editor;
+  open: boolean;
+  onClose: () => void;
+}
+
+export function FindBar({ editor, open, onClose }: FindBarProps) {
+  const [query, setQuery] = useState('');
+  const [replacement, setReplacement] = useState('');
+  const [caseSensitive, setCaseSensitive] = useState(false);
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  useEditorTick(editor);
+
+  const state = FindReplaceKey.getState(editor.state);
+  const matches = state?.matches ?? [];
+  const current = state?.currentIndex ?? -1;
+  const total = matches.length;
+  const position = total === 0 ? '0/0' : `${current < 0 ? 1 : current + 1}/${total}`;
+
+  const close = () => {
+    editor.commands.clearSearch();
+    onClose();
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    inputRef.current?.focus();
+    inputRef.current?.select();
+  }, [open]);
+
+  useEffect(() => {
+    editor.commands.setSearchQuery(query, caseSensitive);
+  }, [editor, query, caseSensitive]);
+
+  if (!open) return null;
+
+  return (
+    <div className="findbar" role="search" aria-label="Поиск и замена">
+      <div className="findbar__row">
+        <Search size={15} className="findbar__icon" aria-hidden="true" />
+        <input
+          ref={inputRef}
+          className="findbar__input"
+          value={query}
+          placeholder="Найти в документе"
+          aria-label="Найти"
+          onChange={(event) => setQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              if (event.shiftKey) editor.commands.findPrev();
+              else editor.commands.findNext();
+            }
+            if (event.key === 'Escape') close();
+          }}
+        />
+        <span className="findbar__count" aria-live="polite">
+          {position}
+        </span>
+        <button
+          className="icon-btn"
+          onClick={() => editor.commands.findPrev()}
+          aria-label="Предыдущее совпадение"
+          disabled={total === 0}
+        >
+          <ChevronUp size={16} />
+        </button>
+        <button
+          className="icon-btn"
+          onClick={() => editor.commands.findNext()}
+          aria-label="Следующее совпадение"
+          disabled={total === 0}
+        >
+          <ChevronDown size={16} />
+        </button>
+        <button
+          className="findbar__case"
+          aria-pressed={caseSensitive}
+          onClick={() => setCaseSensitive((value) => !value)}
+          title="Учитывать регистр"
+        >
+          Aa
+        </button>
+        <button className="icon-btn" onClick={close} aria-label="Закрыть поиск">
+          <X size={16} />
+        </button>
+      </div>
+
+      <div className="findbar__row findbar__row--replace">
+        <input
+          className="findbar__input"
+          value={replacement}
+          placeholder="Заменить на…"
+          aria-label="Заменить на"
+          onChange={(event) => setReplacement(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+              editor.commands.replaceCurrent(replacement);
+            }
+            if (event.key === 'Escape') close();
+          }}
+        />
+        <button
+          className="btn btn--ghost findbar__replace"
+          onClick={() => editor.commands.replaceCurrent(replacement)}
+          disabled={total === 0}
+        >
+          Заменить
+        </button>
+        <button
+          className="btn findbar__replace"
+          onClick={() => editor.commands.replaceAll(replacement)}
+          disabled={total === 0}
+        >
+          Все
+        </button>
+      </div>
+    </div>
+  );
+}
