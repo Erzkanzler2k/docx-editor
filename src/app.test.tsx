@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from './App';
@@ -62,6 +62,22 @@ describe('приложение', () => {
 
     await waitFor(() => {
       expect(screen.getByText(/Документы · 2/)).toBeInTheDocument();
+    });
+  });
+
+  it('Ctrl+Enter вставляет разрыв страницы', async () => {
+    setRoute('#/app');
+    render(<App />);
+
+    await screen.findByRole('tab', { name: 'Главная' });
+    await waitFor(() => {
+      expect(document.querySelector('.ProseMirror')).not.toBeNull();
+    });
+
+    fireEvent.keyDown(window, { key: 'Enter', code: 'Enter', ctrlKey: true });
+
+    await waitFor(() => {
+      expect(document.querySelector('.page-break')).not.toBeNull();
     });
   });
 

@@ -12,6 +12,8 @@ import { useToast } from '../components/Toasts';
 import { buildExtensions } from '../editor/extensions';
 import { useEditorTick, useTheme } from '../lib/hooks';
 import { clamp, docxFileName, stripExtension } from '../lib/utils';
+import { isMarginPreset, printMarginCss } from '../lib/page';
+import { matchShortcut } from '../lib/shortcuts';
 import { downloadBlob } from '../io/download';
 import { exportHtml } from '../io/exportHtml';
 import { jsonToHtml } from '../io/jsonToHtml';
@@ -60,9 +62,10 @@ export function Workspace() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [findOpen, setFindOpen] = useState(false);
   const [zoom, setZoom] = useState(1);
-  const [margins, setMargins] = useState<MarginPreset>(
-    () => (localStorage.getItem(MARGINS_KEY) as MarginPreset | null) ?? 'normal',
-  );
+  const [margins, setMargins] = useState<MarginPreset>(() => {
+    const stored = localStorage.getItem(MARGINS_KEY);
+    return stored && isMarginPreset(stored) ? stored : 'normal';
+  });
 
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
@@ -199,6 +202,14 @@ export function Workspace() {
 
   useEffect(() => {
     localStorage.setItem(MARGINS_KEY, margins);
+
+    let style = document.getElementById('print-margin') as HTMLStyleElement | null;
+    if (!style) {
+      style = document.createElement('style');
+      style.id = 'print-margin';
+      document.head.appendChild(style);
+    }
+    style.textContent = printMarginCss(margins);
   }, [margins]);
 
   useEffect(() => {
@@ -265,13 +276,13 @@ export function Workspace() {
     try {
       await flush();
       const { exportDocx } = await import('../io/exportDocx');
-      const blob = await exportDocx(editor.getJSON(), title);
+      const blob = await exportDocx(editor.getJSON(), title, { margins });
       downloadBlob(blob, docxFileName(title));
       toast('Файл .docx скачан');
     } catch {
       toast('Не удалось собрать .docx', 'error');
     }
-  }, [editor, flush, title, toast]);
+  }, [editor, flush, margins, title, toast]);
 
   const exportHtmlFile = useCallback(() => {
     if (!editor) return;
@@ -365,26 +376,71 @@ export function Workspace() {
   // Горячие клавиши приложения.
   useEffect(() => {
     const handler = (event: KeyboardEvent) => {
-      const mod = event.metaKey || event.ctrlKey;
-      if (!mod) return;
-      const key = event.key.toLowerCase();
-      if (key === 'f') {
-        event.preventDefault();
-        setFindOpen(true);
-      } else if (key === 's') {
-        event.preventDefault();
-        void saveDocx();
-      } else if (key === 'o') {
-        event.preventDefault();
-        docxInput.current?.click();
-      } else if (key === 'k') {
-        event.preventDefault();
-        openLinkDialog();
+      const action = matchShortcut(event);
+      if (!action) return;
+
+      const element = event.target instanceof Element ? event.target : null;
+      const inField =
+        Boolean(element?.closest('input, textarea, select')) &&
+        !element?.closest('.ProseMirror');
+      if (inField && action !== 'find' && action !== 'save') return;
+
+      event.preventDefault();
+
+      switch (action) {
+        case 'find':
+          setFindOpen(true);
+          break;
+        case 'save':
+          void saveDocx();
+          break;
+        case 'open':
+          docxInput.current?.click();
+          break;
+        case 'link':
+          openLinkDialog();
+          break;
+        case 'pageBreak':
+          editor?.chain().focus().setPageBreak().run();
+          break;
+        case 'h1':
+          editor?.chain().focus().setHeading({ level: 1 }).run();
+          break;
+        case 'h2':
+          editor?.chain().focus().setHeading({ level: 2 }).run();
+          break;
+        case 'h3':
+          editor?.chain().focus().setHeading({ level: 3 }).run();
+          break;
+        case 'h4':
+          editor?.chain().focus().setHeading({ level: 4 }).run();
+          break;
+        case 'paragraph':
+          editor?.chain().focus().setParagraph().run();
+          break;
+        case 'bulletList':
+          editor?.chain().focus().toggleBulletList().run();
+          break;
+        case 'orderedList':
+          editor?.chain().focus().toggleOrderedList().run();
+          break;
+        case 'alignLeft':
+          editor?.chain().focus().setTextAlign('left').run();
+          break;
+        case 'alignCenter':
+          editor?.chain().focus().setTextAlign('center').run();
+          break;
+        case 'alignRight':
+          editor?.chain().focus().setTextAlign('right').run();
+          break;
+        case 'alignJustify':
+          editor?.chain().focus().setTextAlign('justify').run();
+          break;
       }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [openLinkDialog, saveDocx]);
+  }, [editor, openLinkDialog, saveDocx]);
 
   const onDeleteConfirm = useCallback(async () => {
     if (!deleteTarget) return;

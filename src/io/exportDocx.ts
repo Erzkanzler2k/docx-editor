@@ -1,4 +1,5 @@
 import type { JSONContent } from '@tiptap/core';
+import { sectionPage, type MarginPreset } from '../lib/page';
 import {
   AlignmentType,
   BorderStyle,
@@ -315,7 +316,11 @@ function nodesToBlocks(nodes: JSONContent[] = [], listLevel = 0): Block[] {
 }
 
 /** Собирает настоящий OOXML-документ из JSON редактора. */
-export async function exportDocx(content: JSONContent, title: string): Promise<Blob> {
+export async function exportDocx(
+  content: JSONContent,
+  title: string,
+  options: { margins?: MarginPreset } = {},
+): Promise<Blob> {
   const blocks = nodesToBlocks(content.content);
   const children: Block[] = blocks.length > 0 ? blocks : [new Paragraph({ children: [] })];
 
@@ -349,12 +354,7 @@ export async function exportDocx(content: JSONContent, title: string): Promise<B
     },
     sections: [
       {
-        properties: {
-          page: {
-            size: { width: 11906, height: 16838 },
-            margin: { top: 1134, right: 1134, bottom: 1134, left: 1134 },
-          },
-        },
+        properties: { page: sectionPage(options.margins) },
         children,
       },
     ],

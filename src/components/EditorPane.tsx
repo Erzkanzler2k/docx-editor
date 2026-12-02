@@ -2,14 +2,9 @@ import type { CSSProperties } from 'react';
 import type { Editor } from '@tiptap/core';
 import { EditorContent } from '@tiptap/react';
 import { ImageIcon } from 'lucide-react';
+import { PAGE_PRESETS, type MarginPreset } from '../lib/page';
 
-export type MarginPreset = 'normal' | 'narrow' | 'wide';
-
-const PAGE_PADDING: Record<MarginPreset, string> = {
-  normal: '80px 88px',
-  narrow: '52px 52px',
-  wide: '96px 132px',
-};
+export type { MarginPreset };
 
 const IMAGE_WIDTHS = [
   { label: '25%', value: '25%' },
@@ -30,7 +25,7 @@ export function EditorPane({ editor, zoom, margins }: EditorPaneProps) {
 
   const style = {
     '--zoom': zoom,
-    '--page-pad': PAGE_PADDING[margins],
+    '--page-pad': PAGE_PRESETS[margins].padding,
   } as CSSProperties;
 
   return (
