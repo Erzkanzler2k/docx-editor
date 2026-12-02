@@ -89,8 +89,8 @@ IndexNow сообщает Яндексу и Bing об обновлении ст�
   абзацы, жирный текст, таблица и изображение на месте.
 - Печать в PDF: A4, без интерфейса редактора.
 - Lighthouse mobile на живом сайте:
-  - лендинг — Performance 97, Accessibility 100, Best Practices 100, SEO 100
-  - редактор — Performance 94, Accessibility 100, Best Practices 100, SEO 100
+  - лендинг — Performance 89–97, Accessibility 100, Best Practices 100, SEO 100
+  - редактор — Performance 94–96, Accessibility 100, Best Practices 100, SEO 100
 - Офлайн: после первой загрузки перезагрузка без сети открывает и лендинг,
   и редактор (проверено Playwright с `setOffline`).
 - Поля «Широкие» дают `w:pgMar=1701` в `.docx` и `@page { margin: 30mm }` в печати.

@@ -25,9 +25,17 @@ createRoot(container).render(<App />);
 // PWA: офлайн-работа и установка. Только в собранной версии.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    const swUrl = new URL('sw.js', document.baseURI).toString();
-    void navigator.serviceWorker.register(swUrl).catch(() => {
-      // Без service worker приложение продолжает работать онлайн.
-    });
+    const register = () => {
+      const swUrl = new URL('sw.js', document.baseURI).toString();
+      void navigator.serviceWorker.register(swUrl).catch(() => {
+        // Без service worker приложение продолжает работать онлайн.
+      });
+    };
+    // Регистрация не должна конкурировать с первой отрисовкой.
+    if ('requestIdleCallback' in window) {
+      window.requestIdleCallback(register, { timeout: 3000 });
+    } else {
+      window.setTimeout(register, 1500);
+    }
   });
 }
