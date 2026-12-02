@@ -78,7 +78,7 @@ IndexNow сообщает Яндексу и Bing об обновлении ст�
   абзацы, жирный текст, таблица и изображение на месте.
 - Печать в PDF: A4, без интерфейса редактора.
 - Lighthouse mobile на живом сайте:
-  - лендинг — Performance 97, Accessibility 100, Best Practices 100, SEO 100
+  - лендинг — Performance 98, Accessibility 100, Best Practices 100, SEO 100
   - редактор — Performance 96, Accessibility 100, Best Practices 100, SEO 100
 - IndexNow: `202 Accepted` от `api.indexnow.org` и `yandex.com/indexnow`.
 
