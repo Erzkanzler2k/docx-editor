@@ -297,7 +297,7 @@ export function Ribbon({
   const tableGroup = inTable ? (
     <Group label="Таблица">
       <Dropdown
-        ariaLabel="Действия с таблицей"
+        ariaLabel="Таблица"
         trigger={
           <button className="ribbon-btn ribbon-btn--wide" title="Действия с таблицей">
             <Table size={16} /> Таблица
