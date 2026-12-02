@@ -32,8 +32,14 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
       });
     };
     // Регистрация не должна конкурировать с первой отрисовкой.
-    if ('requestIdleCallback' in window) {
-      window.requestIdleCallback(register, { timeout: 3000 });
+    const requestIdle = (
+      window as Window & {
+        requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
+      }
+    ).requestIdleCallback;
+
+    if (requestIdle) {
+      requestIdle(register, { timeout: 3000 });
     } else {
       window.setTimeout(register, 1500);
     }
