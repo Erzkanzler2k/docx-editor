@@ -140,6 +140,17 @@
   position: relative;
 }
 
+.doc-item[aria-current='true']::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+}
+
 .doc-item {
   width: 100%;
   padding-right: 34px;
@@ -235,7 +246,7 @@
   height: 28px;
   border-radius: var(--r-sm);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 500;
   color: var(--ink-2);
 }
 

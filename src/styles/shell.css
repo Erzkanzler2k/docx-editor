@@ -414,7 +414,7 @@
   flex-direction: column;
   gap: 2px;
   width: 100%;
-  padding: 8px 10px 8px 30px;
+  padding: 8px 12px 8px 34px;
   border-radius: var(--r-md);
   text-align: left;
   transition: background var(--dur-1) var(--ease);
@@ -430,7 +430,7 @@
 
 .doc-item__icon {
   position: absolute;
-  left: 9px;
+  left: 12px;
   top: 10px;
   color: var(--ink-3);
 }
@@ -697,7 +697,7 @@
 @media (max-width: 900px) {
   :root {
     --sidebar-w: 300px;
-    --ribbon-h: 78px;
+    --ribbon-h: 72px;
   }
 
   .brand__name,
