@@ -33,6 +33,11 @@ describe('SEO-артефакты', () => {
     expect(html).toMatch(/<meta\s+name="description"/);
   });
 
+  it('файл подтверждения Яндекс.Вебмастера отдаётся с нужным содержимым', () => {
+    const html = read('public/yandex_86bfd8e00a92f7f9.html');
+    expect(html).toContain('Verification: 86bfd8e00a92f7f9');
+  });
+
   it('IndexNow-ключ лежит в корне сайта и совпадает с ключом пинга', () => {
     const keyFile = read(`public/${INDEXNOW_KEY}.txt`).trim();
     expect(keyFile).toBe(INDEXNOW_KEY);
