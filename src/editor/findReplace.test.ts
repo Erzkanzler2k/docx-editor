@@ -1,7 +1,7 @@
 import { Editor } from '@tiptap/core';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildExtensions } from './extensions';
-import { FindReplaceKey, findTextMatches } from './findReplace';
+import { FindReplaceKey, findTextMatches, isValidRegex } from './findReplace';
 
 let editor: Editor | null = null;
 
@@ -35,6 +35,13 @@ describe('поиск: чистая функция матчинга', () => {
     expect(findTextMatches('кот котик кот', 'кот', false, false)).toHaveLength(3);
     expect(findTextMatches('кот, кот.', 'кот', false, true)).toHaveLength(2);
     expect(findTextMatches('коты', 'кот', false, true)).toHaveLength(0);
+  });
+
+  it('ищет по регулярному выражению и не падает на ошибке', () => {
+    expect(findTextMatches('кот 123 и 456', '\\d+', false, false, true)).toHaveLength(2);
+    expect(findTextMatches('кот 123', '(', false, false, true)).toHaveLength(0);
+    expect(isValidRegex('\\d+')).toBe(true);
+    expect(isValidRegex('(')).toBe(false);
   });
 
   it('не находит пустую строку и уважает спецсимволы', () => {

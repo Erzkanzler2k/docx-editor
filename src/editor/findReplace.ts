@@ -17,6 +17,7 @@ export interface FindReplaceState {
   query: string;
   caseSensitive: boolean;
   wholeWord: boolean;
+  regex: boolean;
   matches: FindMatch[];
   currentIndex: number;
 }
@@ -30,16 +31,33 @@ function escapeRegex(value: string): string {
 }
 
 /** Все вхождения запроса в строке. Пустой запрос ничего не находит. */
+export function isValidRegex(query: string): boolean {
+  try {
+    new RegExp(query);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function findTextMatches(
   text: string,
   query: string,
   caseSensitive = false,
   wholeWord = false,
+  regexMode = false,
 ): TextMatch[] {
   if (!query) return [];
-  const regex = new RegExp(escapeRegex(query), caseSensitive ? 'g' : 'gi');
+
+  let pattern: RegExp;
+  try {
+    pattern = new RegExp(regexMode ? query : escapeRegex(query), caseSensitive ? 'g' : 'gi');
+  } catch {
+    return [];
+  }
+
   const matches: TextMatch[] = [];
-  let match = regex.exec(text);
+  let match = pattern.exec(text);
   while (match) {
     const start = match.index;
     const end = start + match[0].length;
@@ -49,8 +67,8 @@ export function findTextMatches(
       !wholeWord || (!WORD_CHAR.test(before) && !WORD_CHAR.test(after));
 
     if (fitsWordBoundary) matches.push({ start, end });
-    if (match[0].length === 0) regex.lastIndex += 1;
-    match = regex.exec(text);
+    if (match[0].length === 0) pattern.lastIndex += 1;
+    match = pattern.exec(text);
   }
   return matches;
 }
@@ -87,6 +105,7 @@ function collectMatches(
   query: string,
   caseSensitive: boolean,
   wholeWord: boolean,
+  regex: boolean,
 ): FindMatch[] {
   if (!query) return [];
   const matches: FindMatch[] = [];
@@ -112,7 +131,7 @@ function collectMatches(
 
     if (!flat) return;
 
-    for (const found of findTextMatches(flat, query, caseSensitive, wholeWord)) {
+    for (const found of findTextMatches(flat, query, caseSensitive, wholeWord, regex)) {
       const from = flatOffsetToPos(segments, found.start);
       const to = flatOffsetToPos(segments, found.end);
       if (from !== null && to !== null && to > from) {
@@ -128,17 +147,23 @@ function buildState(
   query: string,
   caseSensitive: boolean,
   wholeWord: boolean,
+  regex: boolean,
   matches: FindMatch[],
   currentIndex: number,
 ): FindReplaceState {
   const clamped = matches.length === 0 ? -1 : Math.min(currentIndex, matches.length - 1);
-  return { query, caseSensitive, wholeWord, matches, currentIndex: clamped };
+  return { query, caseSensitive, wholeWord, regex, matches, currentIndex: clamped };
 }
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
     findReplace: {
-      setSearchQuery: (query: string, caseSensitive?: boolean, wholeWord?: boolean) => ReturnType;
+      setSearchQuery: (
+        query: string,
+        caseSensitive?: boolean,
+        wholeWord?: boolean,
+        regex?: boolean,
+      ) => ReturnType;
       findNext: () => ReturnType;
       findPrev: () => ReturnType;
       replaceCurrent: (replacement: string) => ReturnType;
@@ -156,16 +181,22 @@ export const FindReplace = Extension.create({
       new Plugin<FindReplaceState>({
         key: FindReplaceKey,
         state: {
-          init: () => buildState('', false, false, [], -1),
+          init: () => buildState('', false, false, false, [], -1),
           apply: (tr, previous, _oldState, newState) => {
             const meta = tr.getMeta(FindReplaceKey) as
-              | { type: 'query'; query: string; caseSensitive: boolean; wholeWord: boolean }
+              | {
+                  type: 'query';
+                  query: string;
+                  caseSensitive: boolean;
+                  wholeWord: boolean;
+                  regex: boolean;
+                }
               | { type: 'current'; index: number }
               | { type: 'clear' }
               | undefined;
 
             if (meta?.type === 'clear') {
-              return buildState('', false, false, [], -1);
+              return buildState('', false, false, false, [], -1);
             }
 
             if (meta?.type === 'query') {
@@ -174,8 +205,16 @@ export const FindReplace = Extension.create({
                 meta.query,
                 meta.caseSensitive,
                 meta.wholeWord,
+                meta.regex,
               );
-              return buildState(meta.query, meta.caseSensitive, meta.wholeWord, matches, -1);
+              return buildState(
+                meta.query,
+                meta.caseSensitive,
+                meta.wholeWord,
+                meta.regex,
+                matches,
+                -1,
+              );
             }
 
             if (tr.docChanged) {
@@ -184,11 +223,13 @@ export const FindReplace = Extension.create({
                 previous.query,
                 previous.caseSensitive,
                 previous.wholeWord,
+                previous.regex,
               );
               return buildState(
                 previous.query,
                 previous.caseSensitive,
                 previous.wholeWord,
+                previous.regex,
                 matches,
                 previous.currentIndex,
               );
@@ -199,6 +240,7 @@ export const FindReplace = Extension.create({
                 previous.query,
                 previous.caseSensitive,
                 previous.wholeWord,
+                previous.regex,
                 previous.matches,
                 meta.index,
               );
@@ -230,10 +272,16 @@ export const FindReplace = Extension.create({
   addCommands() {
     return {
       setSearchQuery:
-        (query: string, caseSensitive = false, wholeWord = false) =>
+        (query: string, caseSensitive = false, wholeWord = false, regex = false) =>
         ({ tr, dispatch }) => {
           if (dispatch) {
-            tr.setMeta(FindReplaceKey, { type: 'query', query, caseSensitive, wholeWord });
+            tr.setMeta(FindReplaceKey, {
+              type: 'query',
+              query,
+              caseSensitive,
+              wholeWord,
+              regex,
+            });
           }
           return true;
         },

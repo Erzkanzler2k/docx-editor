@@ -233,6 +233,14 @@
   box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
+.findbar__count--invalid {
+  color: var(--danger);
+}
+
+.findbar__input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
 .findbar__count {
   min-width: 46px;
   text-align: center;

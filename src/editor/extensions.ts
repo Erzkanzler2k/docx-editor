@@ -1,4 +1,5 @@
 import { Extension, Node, mergeAttributes } from '@tiptap/core';
+import type { Node as PMNode } from '@tiptap/pm/model';
 import StarterKit from '@tiptap/starter-kit';
 import { TextAlign } from '@tiptap/extension-text-align';
 import { TextStyle } from '@tiptap/extension-text-style';
@@ -188,7 +189,7 @@ export const PageBreak = Node.create({
   },
 });
 
-/** Картинка с атрибутом ширины (нужен для «изменить размер»). */
+/** Картинка с атрибутом ширины и ручкой для изменения размера мышью. */
 export const ResizableImage = Image.extend({
   addAttributes() {
     return {
@@ -199,6 +200,84 @@ export const ResizableImage = Image.extend({
         renderHTML: (attributes) =>
           attributes.width ? { style: `width: ${String(attributes.width)}` } : {},
       },
+    };
+  },
+
+  addNodeView() {
+    return ({ node, editor, getPos }) => {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'image-node';
+
+      const img = document.createElement('img');
+      img.draggable = false;
+
+      const handle = document.createElement('span');
+      handle.className = 'image-node__handle';
+      handle.setAttribute('aria-hidden', 'true');
+      handle.setAttribute('contenteditable', 'false');
+
+      let current: PMNode = node;
+
+      const apply = (next: PMNode) => {
+        current = next;
+        img.src = String(next.attrs.src ?? '');
+        img.alt = String(next.attrs.alt ?? '');
+
+        const width = next.attrs.width ? String(next.attrs.width) : '';
+        // Процент считается от ширины листа, поэтому задаём её обёртке.
+        wrapper.style.width = width || 'fit-content';
+        img.style.width = width ? '100%' : '';
+      };
+
+      const updateWidth = (width: number) => {
+        const pos = typeof getPos === 'function' ? getPos() : undefined;
+        if (typeof pos !== 'number') return;
+        const tr = editor.state.tr.setNodeMarkup(pos, undefined, {
+          ...current.attrs,
+          width: `${Math.round(width)}px`,
+        });
+        editor.view.dispatch(tr);
+      };
+
+      let start: { x: number; width: number } | null = null;
+
+      handle.addEventListener('pointerdown', (event) => {
+        const pointer = event as PointerEvent;
+        pointer.preventDefault();
+        pointer.stopPropagation();
+        start = { x: pointer.clientX, width: wrapper.getBoundingClientRect().width };
+        handle.setPointerCapture?.(pointer.pointerId);
+      });
+
+      handle.addEventListener('pointermove', (event) => {
+        if (!start) return;
+        const pointer = event as PointerEvent;
+        const max = wrapper.parentElement?.clientWidth ?? 1200;
+        const width = Math.min(
+          Math.max(80, start.width + pointer.clientX - start.x),
+          Math.max(80, max),
+        );
+        updateWidth(width);
+      });
+
+      const stop = () => {
+        start = null;
+      };
+      handle.addEventListener('pointerup', stop);
+      handle.addEventListener('pointercancel', stop);
+
+      apply(node);
+      wrapper.append(img, handle);
+
+      return {
+        dom: wrapper,
+        update: (updated: PMNode) => {
+          if (updated.type.name !== node.type.name) return false;
+          apply(updated);
+          return true;
+        },
+        stopEvent: (event: Event) => event.target === handle,
+      };
     };
   },
 });

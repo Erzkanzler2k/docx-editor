@@ -7,7 +7,7 @@
  * При выпуске новой версии увеличьте CACHE_VERSION.
  */
 
-const CACHE_VERSION = 'docflow-v4';
+const CACHE_VERSION = 'docflow-v5';
 const CORE = [
   './',
   './index.html',

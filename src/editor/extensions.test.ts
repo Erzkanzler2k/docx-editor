@@ -119,6 +119,7 @@ describe('редактор: расширения и команды', () => {
     });
 
     expect(findNode(e, 'image')).toBe(true);
+    expect(e.view.dom.querySelector('.image-node img')).not.toBeNull();
     expect(JSON.stringify(e.getJSON())).toContain('https://example.com');
   });
 

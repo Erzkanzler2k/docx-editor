@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/core';
 import { ChevronDown, ChevronUp, Search, X } from 'lucide-react';
-import { FindReplaceKey } from '../editor/findReplace';
+import { FindReplaceKey, isValidRegex } from '../editor/findReplace';
 import { useEditorTick } from '../lib/hooks';
 
 interface FindBarProps {
@@ -15,6 +15,7 @@ export function FindBar({ editor, open, onClose }: FindBarProps) {
   const [replacement, setReplacement] = useState('');
   const [caseSensitive, setCaseSensitive] = useState(false);
   const [wholeWord, setWholeWord] = useState(false);
+  const [regex, setRegex] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
   useEditorTick(editor);
 
@@ -23,6 +24,7 @@ export function FindBar({ editor, open, onClose }: FindBarProps) {
   const current = state?.currentIndex ?? -1;
   const total = matches.length;
   const position = total === 0 ? '0/0' : `${current < 0 ? 1 : current + 1}/${total}`;
+  const invalid = regex && query.length > 0 && !isValidRegex(query);
 
   const close = () => {
     editor.commands.clearSearch();
@@ -48,8 +50,8 @@ export function FindBar({ editor, open, onClose }: FindBarProps) {
   }, [editor, onClose, open]);
 
   useEffect(() => {
-    editor.commands.setSearchQuery(query, caseSensitive, wholeWord);
-  }, [editor, query, caseSensitive, wholeWord]);
+    editor.commands.setSearchQuery(query, caseSensitive, wholeWord, regex);
+  }, [editor, query, caseSensitive, wholeWord, regex]);
 
   if (!open) return null;
 
@@ -61,8 +63,9 @@ export function FindBar({ editor, open, onClose }: FindBarProps) {
           ref={inputRef}
           className="findbar__input"
           value={query}
-          placeholder="Найти в документе"
+          placeholder={regex ? 'Регулярное выражение' : 'Найти в документе'}
           aria-label="Найти"
+          aria-invalid={invalid || undefined}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === 'Enter') {
@@ -73,8 +76,12 @@ export function FindBar({ editor, open, onClose }: FindBarProps) {
             if (event.key === 'Escape') close();
           }}
         />
-        <span className="findbar__count" aria-live="polite">
-          {position}
+        <span
+          className={`findbar__count ${invalid ? 'findbar__count--invalid' : ''}`}
+          aria-live="polite"
+          title={invalid ? 'Неверное регулярное выражение' : undefined}
+        >
+          {invalid ? '—' : position}
         </span>
         <button
           className="icon-btn"
@@ -91,6 +98,14 @@ export function FindBar({ editor, open, onClose }: FindBarProps) {
           disabled={total === 0}
         >
           <ChevronDown size={16} />
+        </button>
+        <button
+          className="findbar__case"
+          aria-pressed={regex}
+          onClick={() => setRegex((value) => !value)}
+          title="Регулярное выражение"
+        >
+          .*
         </button>
         <button
           className="findbar__case"
