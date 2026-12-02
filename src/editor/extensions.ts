@@ -1,0 +1,205 @@
+import { Extension, Node, mergeAttributes } from '@tiptap/core';
+import StarterKit from '@tiptap/starter-kit';
+import { TextAlign } from '@tiptap/extension-text-align';
+import { TextStyle } from '@tiptap/extension-text-style';
+import { Color } from '@tiptap/extension-color';
+import { FontFamily } from '@tiptap/extension-font-family';
+import { Highlight } from '@tiptap/extension-highlight';
+import { Image } from '@tiptap/extension-image';
+import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
+import { TaskList } from '@tiptap/extension-task-list';
+import { TaskItem } from '@tiptap/extension-task-item';
+import { Superscript } from '@tiptap/extension-superscript';
+import { Subscript } from '@tiptap/extension-subscript';
+import { Placeholder } from '@tiptap/extension-placeholder';
+import { CharacterCount } from '@tiptap/extension-character-count';
+import { FindReplace } from './findReplace';
+
+declare module '@tiptap/core' {
+  interface Commands<ReturnType> {
+    fontSize: {
+      setFontSize: (size: string) => ReturnType;
+      unsetFontSize: () => ReturnType;
+    };
+    indent: {
+      increaseIndent: () => ReturnType;
+      decreaseIndent: () => ReturnType;
+    };
+    pageBreak: {
+      setPageBreak: () => ReturnType;
+    };
+  }
+}
+
+/** Размер шрифта хранится в textStyle, чтобы не плодить лишние марки. */
+export const FontSize = Extension.create({
+  name: 'fontSize',
+  addGlobalAttributes() {
+    return [
+      {
+        types: ['textStyle'],
+        attributes: {
+          fontSize: {
+            default: null,
+            parseHTML: (element) => element.style.fontSize || null,
+            renderHTML: (attributes) =>
+              attributes.fontSize ? { style: `font-size: ${String(attributes.fontSize)}` } : {},
+          },
+        },
+      },
+    ];
+  },
+  addCommands() {
+    return {
+      setFontSize:
+        (size: string) =>
+        ({ chain }) =>
+          chain().setMark('textStyle', { fontSize: size }).run(),
+      unsetFontSize:
+        () =>
+        ({ chain }) =>
+          chain().setMark('textStyle', { fontSize: null }).removeEmptyTextStyle().run(),
+    };
+  },
+});
+
+/** Абзацный отступ — margin-left в кратных 24px шагах. */
+export const Indent = Extension.create<{ types: string[]; max: number; step: number }>({
+  name: 'indent',
+  addOptions() {
+    return { types: ['paragraph', 'heading'], max: 8, step: 24 };
+  },
+  addGlobalAttributes() {
+    return [
+      {
+        types: this.options.types,
+        attributes: {
+          indent: {
+            default: 0,
+            parseHTML: (element) => {
+              const raw = element.getAttribute('data-indent');
+              const parsed = raw ? Number.parseInt(raw, 10) : 0;
+              return Number.isFinite(parsed) ? parsed : 0;
+            },
+            renderHTML: (attributes) => {
+              const indent = Number(attributes.indent ?? 0);
+              if (!indent) return {};
+              return {
+                'data-indent': String(indent),
+                style: `margin-left: ${indent * this.options.step}px`,
+              };
+            },
+          },
+        },
+      },
+    ];
+  },
+  addKeyboardShortcuts() {
+    const apply = (direction: 1 | -1) => () => {
+      const { $from } = this.editor.state.selection;
+      if (!this.options.types.includes($from.parent.type.name)) return false;
+      // В списках Tab должен уходить в стандартную логику вложенности.
+      for (let depth = $from.depth; depth > 0; depth -= 1) {
+        if ($from.node(depth).type.name === 'listItem') return false;
+      }
+      return direction > 0 ? this.editor.commands.increaseIndent() : this.editor.commands.decreaseIndent();
+    };
+    return { Tab: apply(1), 'Shift-Tab': apply(-1) };
+  },
+  addCommands() {
+    return {
+      increaseIndent:
+        () =>
+        ({ state, commands }) => {
+          const type = state.selection.$from.parent.type.name;
+          if (!this.options.types.includes(type)) return false;
+          const current = Number(state.selection.$from.parent.attrs.indent ?? 0);
+          return commands.updateAttributes(type, {
+            indent: Math.min(this.options.max, current + 1),
+          });
+        },
+      decreaseIndent:
+        () =>
+        ({ state, commands }) => {
+          const type = state.selection.$from.parent.type.name;
+          if (!this.options.types.includes(type)) return false;
+          const current = Number(state.selection.$from.parent.attrs.indent ?? 0);
+          return commands.updateAttributes(type, { indent: Math.max(0, current - 1) });
+        },
+    };
+  },
+});
+
+/** Разрыв страницы: атомарный блок, в печати даёт break-after: page. */
+export const PageBreak = Node.create({
+  name: 'pageBreak',
+  group: 'block',
+  atom: true,
+  selectable: true,
+  parseHTML() {
+    return [{ tag: 'div[data-page-break]' }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ['div', mergeAttributes(HTMLAttributes, { class: 'page-break', 'data-page-break': 'true' })];
+  },
+  addCommands() {
+    return {
+      setPageBreak:
+        () =>
+        ({ commands }) =>
+          commands.insertContent({ type: this.name }),
+    };
+  },
+});
+
+/** Картинка с атрибутом ширины (нужен для «изменить размер»). */
+export const ResizableImage = Image.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      width: {
+        default: null,
+        parseHTML: (element) => element.getAttribute('width') || element.style.width || null,
+        renderHTML: (attributes) =>
+          attributes.width ? { style: `width: ${String(attributes.width)}` } : {},
+      },
+    };
+  },
+});
+
+export function buildExtensions() {
+  return [
+    StarterKit.configure({
+      heading: { levels: [1, 2, 3, 4] },
+      link: {
+        openOnClick: false,
+        autolink: true,
+        linkOnPaste: true,
+        HTMLAttributes: { rel: 'noopener noreferrer nofollow', target: '_blank' },
+      },
+      codeBlock: { HTMLAttributes: { spellcheck: 'false' } },
+    }),
+    TextStyle,
+    Color,
+    FontFamily,
+    FontSize,
+    Highlight.configure({ multicolor: true }),
+    TextAlign.configure({ types: ['heading', 'paragraph'] }),
+    Indent,
+    PageBreak,
+    ResizableImage.configure({ inline: false, allowBase64: true }),
+    Table.configure({ resizable: true, allowTableNodeSelection: true }),
+    TableRow,
+    TableHeader,
+    TableCell,
+    TaskList,
+    TaskItem.configure({ nested: true }),
+    Superscript,
+    Subscript,
+    Placeholder.configure({
+      placeholder: 'Начните печатать или вставьте текст из Word…',
+    }),
+    CharacterCount,
+    FindReplace,
+  ];
+}

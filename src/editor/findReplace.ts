@@ -1,0 +1,229 @@
+import { Extension } from '@tiptap/core';
+import type { Node as PMNode } from '@tiptap/pm/model';
+import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
+import { Decoration, DecorationSet } from '@tiptap/pm/view';
+
+export interface TextMatch {
+  start: number;
+  end: number;
+}
+
+export interface FindMatch {
+  from: number;
+  to: number;
+}
+
+export interface FindReplaceState {
+  query: string;
+  caseSensitive: boolean;
+  matches: FindMatch[];
+  currentIndex: number;
+}
+
+export const FindReplaceKey = new PluginKey<FindReplaceState>('findReplace');
+
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/** Все вхождения запроса в строке. Пустой запрос ничего не находит. */
+export function findTextMatches(text: string, query: string, caseSensitive = false): TextMatch[] {
+  if (!query) return [];
+  const regex = new RegExp(escapeRegex(query), caseSensitive ? 'g' : 'gi');
+  const matches: TextMatch[] = [];
+  let match = regex.exec(text);
+  while (match) {
+    matches.push({ start: match.index, end: match.index + match[0].length });
+    if (match[0].length === 0) regex.lastIndex += 1;
+    match = regex.exec(text);
+  }
+  return matches;
+}
+
+function collectMatches(doc: PMNode, query: string, caseSensitive: boolean): FindMatch[] {
+  if (!query) return [];
+  const matches: FindMatch[] = [];
+
+  doc.descendants((node, pos) => {
+    if (!node.isText || !node.text) return;
+    for (const found of findTextMatches(node.text, query, caseSensitive)) {
+      matches.push({ from: pos + found.start, to: pos + found.end });
+    }
+  });
+
+  return matches;
+}
+
+function buildState(
+  query: string,
+  caseSensitive: boolean,
+  matches: FindMatch[],
+  currentIndex: number,
+): FindReplaceState {
+  const clamped = matches.length === 0 ? -1 : Math.min(currentIndex, matches.length - 1);
+  return { query, caseSensitive, matches, currentIndex: clamped };
+}
+
+declare module '@tiptap/core' {
+  interface Commands<ReturnType> {
+    findReplace: {
+      setSearchQuery: (query: string, caseSensitive?: boolean) => ReturnType;
+      findNext: () => ReturnType;
+      findPrev: () => ReturnType;
+      replaceCurrent: (replacement: string) => ReturnType;
+      replaceAll: (replacement: string) => ReturnType;
+      clearSearch: () => ReturnType;
+    };
+  }
+}
+
+export const FindReplace = Extension.create({
+  name: 'findReplace',
+
+  addProseMirrorPlugins() {
+    return [
+      new Plugin<FindReplaceState>({
+        key: FindReplaceKey,
+        state: {
+          init: () => buildState('', false, [], -1),
+          apply: (tr, previous, _oldState, newState) => {
+            const meta = tr.getMeta(FindReplaceKey) as
+              | { type: 'query'; query: string; caseSensitive: boolean }
+              | { type: 'current'; index: number }
+              | { type: 'clear' }
+              | undefined;
+
+            if (meta?.type === 'clear') {
+              return buildState('', false, [], -1);
+            }
+
+            if (meta?.type === 'query') {
+              const matches = collectMatches(newState.doc, meta.query, meta.caseSensitive);
+              return buildState(meta.query, meta.caseSensitive, matches, -1);
+            }
+
+            if (tr.docChanged) {
+              const matches = collectMatches(newState.doc, previous.query, previous.caseSensitive);
+              return buildState(previous.query, previous.caseSensitive, matches, previous.currentIndex);
+            }
+
+            if (meta?.type === 'current') {
+              return buildState(
+                previous.query,
+                previous.caseSensitive,
+                previous.matches,
+                meta.index,
+              );
+            }
+
+            return previous;
+          },
+        },
+        props: {
+          decorations(state) {
+            const pluginState = FindReplaceKey.getState(state);
+            if (!pluginState || pluginState.matches.length === 0) return null;
+
+            const decorations = pluginState.matches.map((match, index) =>
+              Decoration.inline(match.from, match.to, {
+                class:
+                  index === pluginState.currentIndex
+                    ? 'find-match find-match--current'
+                    : 'find-match',
+              }),
+            );
+            return DecorationSet.create(state.doc, decorations);
+          },
+        },
+      }),
+    ];
+  },
+
+  addCommands() {
+    return {
+      setSearchQuery:
+        (query: string, caseSensitive = false) =>
+        ({ tr, dispatch }) => {
+          if (dispatch) {
+            tr.setMeta(FindReplaceKey, { type: 'query', query, caseSensitive });
+          }
+          return true;
+        },
+
+      clearSearch:
+        () =>
+        ({ tr, dispatch }) => {
+          if (dispatch) tr.setMeta(FindReplaceKey, { type: 'clear' });
+          return true;
+        },
+
+      findNext:
+        () =>
+        ({ state, tr, dispatch }) => {
+          const current = FindReplaceKey.getState(state);
+          if (!current || current.matches.length === 0) return false;
+          const index = (current.currentIndex + 1) % current.matches.length;
+          const match = current.matches[index];
+          if (!match) return false;
+
+          if (dispatch) {
+            tr.setMeta(FindReplaceKey, { type: 'current', index });
+            tr.setSelection(TextSelection.create(tr.doc, match.from, match.to));
+            tr.scrollIntoView();
+          }
+          return true;
+        },
+
+      findPrev:
+        () =>
+        ({ state, tr, dispatch }) => {
+          const current = FindReplaceKey.getState(state);
+          if (!current || current.matches.length === 0) return false;
+          const index =
+            (current.currentIndex - 1 + current.matches.length) % current.matches.length;
+          const match = current.matches[index];
+          if (!match) return false;
+
+          if (dispatch) {
+            tr.setMeta(FindReplaceKey, { type: 'current', index });
+            tr.setSelection(TextSelection.create(tr.doc, match.from, match.to));
+            tr.scrollIntoView();
+          }
+          return true;
+        },
+
+      replaceCurrent:
+        (replacement: string) =>
+        ({ state, tr, dispatch }) => {
+          const current = FindReplaceKey.getState(state);
+          if (!current || current.matches.length === 0) return false;
+          const index = current.currentIndex < 0 ? 0 : current.currentIndex;
+          const match = current.matches[index];
+          if (!match) return false;
+
+          if (dispatch) {
+            tr.insertText(replacement, match.from, match.to);
+            tr.setMeta(FindReplaceKey, { type: 'current', index });
+          }
+          return true;
+        },
+
+      replaceAll:
+        (replacement: string) =>
+        ({ state, tr, dispatch }) => {
+          const current = FindReplaceKey.getState(state);
+          if (!current || current.matches.length === 0) return false;
+
+          if (dispatch) {
+            // С конца, чтобы не сдвигать ещё не обработанные позиции.
+            for (let i = current.matches.length - 1; i >= 0; i -= 1) {
+              const match = current.matches[i];
+              if (match) tr.insertText(replacement, match.from, match.to);
+            }
+            tr.setMeta(FindReplaceKey, { type: 'current', index: -1 });
+          }
+          return true;
+        },
+    };
+  },
+});
