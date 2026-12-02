@@ -21,3 +21,13 @@ const container = document.getElementById('root');
 if (!container) throw new Error('Не найден корневой узел #root');
 
 createRoot(container).render(<App />);
+
+// PWA: офлайн-работа и установка. Только в собранной версии.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    const swUrl = new URL('sw.js', document.baseURI).toString();
+    void navigator.serviceWorker.register(swUrl).catch(() => {
+      // Без service worker приложение продолжает работать онлайн.
+    });
+  });
+}
