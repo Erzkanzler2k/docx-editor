@@ -69,6 +69,19 @@ IndexNow сообщает Яндексу и Bing об обновлении ст�
 не поддерживает — там нужен Search Console. Инструкция по подключению
 панелей: [docs/SEO.md](docs/SEO.md).
 
+## Проверено
+
+- 40 автотестов (`npm test`): расширения редактора, поиск/замена, хранилище,
+  импорт и экспорт `.docx`, SEO-артефакты, smoke-тесты интерфейса.
+- `tsc --noEmit` в strict-режиме — 0 ошибок.
+- Экспортированный `.docx` открывается в LibreOffice Writer: A4, заголовок,
+  абзацы, жирный текст, таблица и изображение на месте.
+- Печать в PDF: A4, без интерфейса редактора.
+- Lighthouse mobile на живом сайте:
+  - лендинг — Performance 97, Accessibility 100, Best Practices 100, SEO 100
+  - редактор — Performance 96, Accessibility 100, Best Practices 100, SEO 100
+- IndexNow: `202 Accepted` от `api.indexnow.org` и `yandex.com/indexnow`.
+
 ## Документация
 
 - [docs/SPEC.md](docs/SPEC.md) — спецификация и критерии приёмки
