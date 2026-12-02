@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { App } from './App';
@@ -62,6 +62,32 @@ describe('приложение', () => {
 
     await waitFor(() => {
       expect(screen.getByText(/Документы · 2/)).toBeInTheDocument();
+    });
+  });
+
+  it('создаёт документ из шаблона резюме', async () => {
+    setRoute('#/app');
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByRole('tab', { name: 'Главная' });
+    await waitFor(() => {
+      expect(screen.getByText(/Документы · 1/)).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Шаблоны' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Резюме')).toBeInTheDocument();
+
+    const card = within(dialog).getByText('Резюме').closest('.template-card');
+    expect(card).not.toBeNull();
+    await user.click(within(card as HTMLElement).getByRole('button', { name: 'Создать' }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/Документы · 2/)).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(document.querySelector('.ProseMirror')?.textContent).toContain('Иван Петров');
     });
   });
 

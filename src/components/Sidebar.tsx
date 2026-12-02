@@ -1,6 +1,7 @@
 import {
   Copy,
   FileText,
+  LayoutTemplate,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -19,6 +20,7 @@ interface SidebarProps {
   onSearchChange: (value: string) => void;
   onSelect: (id: string) => void;
   onCreate: () => void;
+  onTemplates: () => void;
   onImport: () => void;
   onRename: (doc: DocRecord) => void;
   onDuplicate: (doc: DocRecord) => void;
@@ -34,6 +36,7 @@ export function Sidebar({
   onSearchChange,
   onSelect,
   onCreate,
+  onTemplates,
   onImport,
   onRename,
   onDuplicate,
@@ -55,6 +58,9 @@ export function Sidebar({
           <div style={{ display: 'flex', gap: 2 }}>
             <button className="icon-btn" onClick={onImport} title="Открыть .docx" aria-label="Открыть .docx">
               <Upload size={16} />
+            </button>
+            <button className="icon-btn" onClick={onTemplates} title="Шаблоны" aria-label="Шаблоны">
+              <LayoutTemplate size={16} />
             </button>
             <button className="icon-btn" onClick={onCreate} title="Новый документ" aria-label="Новый документ">
               <Plus size={16} />

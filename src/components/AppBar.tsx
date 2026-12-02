@@ -4,6 +4,7 @@ import {
   FilePlus2,
   Moon,
   PanelLeft,
+  LayoutTemplate,
   Printer,
   Sun,
   Upload,
@@ -20,6 +21,7 @@ interface AppBarProps {
   theme: Theme;
   onToggleTheme: () => void;
   onNew: () => void;
+  onTemplates: () => void;
   onOpenDocx: () => void;
   onSaveDocx: () => void;
   onExportHtml: () => void;
@@ -41,6 +43,7 @@ export function AppBar({
   theme,
   onToggleTheme,
   onNew,
+  onTemplates,
   onOpenDocx,
   onSaveDocx,
   onExportHtml,
@@ -78,6 +81,9 @@ export function AppBar({
       >
         <button className="popover__item" data-menu-item onClick={onNew}>
           <FilePlus2 size={16} /> Новый документ
+        </button>
+        <button className="popover__item" data-menu-item onClick={onTemplates}>
+          <LayoutTemplate size={16} /> Из шаблона
         </button>
         <button className="popover__item" data-menu-item onClick={onOpenDocx}>
           <Upload size={16} /> Открыть .docx

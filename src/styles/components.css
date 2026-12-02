@@ -319,3 +319,50 @@
   border-radius: 1px;
   background: var(--accent);
 }
+
+/* ---------- шаблоны ---------- */
+
+.modal--wide {
+  width: min(640px, 100%);
+}
+
+.template-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.template-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--paper);
+}
+
+.template-card h3 {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.template-card p {
+  margin-top: 4px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.template-card .btn {
+  flex: none;
+  height: 32px;
+}
+
+@media (max-width: 520px) {
+  .template-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

@@ -14,6 +14,7 @@ import { useEditorTick, useTheme } from '../lib/hooks';
 import { clamp, docxFileName, stripExtension } from '../lib/utils';
 import { isMarginPreset, printMarginCss } from '../lib/page';
 import { matchShortcut } from '../lib/shortcuts';
+import { TEMPLATES, templateContent, type DocTemplate } from '../templates';
 import { downloadBlob } from '../io/download';
 import { exportHtml } from '../io/exportHtml';
 import { jsonToHtml } from '../io/jsonToHtml';
@@ -61,6 +62,7 @@ export function Workspace() {
   const [search, setSearch] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [findOpen, setFindOpen] = useState(false);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [margins, setMargins] = useState<MarginPreset>(() => {
     const stored = localStorage.getItem(MARGINS_KEY);
@@ -252,6 +254,24 @@ export function Workspace() {
     setSidebarOpen(false);
     toast('Создан новый документ');
   }, [flush, refreshList, toast]);
+
+  const createFromTemplate = useCallback(
+    async (template: DocTemplate) => {
+      await flush();
+      const created = await createDocument({
+        title: template.title,
+        content: templateContent(template),
+      });
+      await refreshList();
+      currentIdRef.current = created.id;
+      setCurrentId(created.id);
+      setTitle(created.title);
+      setTemplatesOpen(false);
+      setSidebarOpen(false);
+      toast(`Создан документ «${template.title}»`);
+    },
+    [flush, refreshList, toast],
+  );
 
   const onTitleChange = useCallback(
     (value: string) => {
@@ -499,6 +519,7 @@ export function Workspace() {
         theme={theme}
         onToggleTheme={toggleTheme}
         onNew={() => void createNew()}
+        onTemplates={() => setTemplatesOpen(true)}
         onOpenDocx={() => docxInput.current?.click()}
         onSaveDocx={() => void saveDocx()}
         onExportHtml={exportHtmlFile}
@@ -531,6 +552,7 @@ export function Workspace() {
               onSearchChange={setSearch}
               onSelect={(id) => void selectDocument(id)}
               onCreate={() => void createNew()}
+              onTemplates={() => setTemplatesOpen(true)}
               onImport={() => docxInput.current?.click()}
               onRename={(doc) => {
                 setRenameTarget(doc);
@@ -662,6 +684,36 @@ export function Workspace() {
               }}
             />
           </label>
+        </Modal>
+      ) : null}
+
+      {templatesOpen ? (
+        <Modal
+          wide
+          title="Шаблоны документов"
+          onClose={() => setTemplatesOpen(false)}
+          footer={
+            <button className="btn" onClick={() => setTemplatesOpen(false)}>
+              Закрыть
+            </button>
+          }
+        >
+          <div className="template-grid">
+            {TEMPLATES.map((template) => (
+              <div className="template-card" key={template.id}>
+                <div>
+                  <h3>{template.title}</h3>
+                  <p>{template.description}</p>
+                </div>
+                <button
+                  className="btn btn--primary"
+                  onClick={() => void createFromTemplate(template)}
+                >
+                  Создать
+                </button>
+              </div>
+            ))}
+          </div>
         </Modal>
       ) : null}
 

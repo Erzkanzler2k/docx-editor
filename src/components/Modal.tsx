@@ -7,9 +7,17 @@ interface ModalProps {
   children: ReactNode;
   footer?: ReactNode;
   initialFocus?: boolean;
+  wide?: boolean;
 }
 
-export function Modal({ title, onClose, children, footer, initialFocus = true }: ModalProps) {
+export function Modal({
+  title,
+  onClose,
+  children,
+  footer,
+  initialFocus = true,
+  wide = false,
+}: ModalProps) {
   const panel = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -34,7 +42,7 @@ export function Modal({ title, onClose, children, footer, initialFocus = true }:
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="modal" role="dialog" aria-modal="true" aria-label={title} ref={panel}>
+      <div className={`modal ${wide ? 'modal--wide' : ''}`} role="dialog" aria-modal="true" aria-label={title} ref={panel}>
         <div className="modal__head">
           <h2 className="modal__title">{title}</h2>
           <button className="icon-btn" onClick={onClose} aria-label="Закрыть" data-skip-focus>
