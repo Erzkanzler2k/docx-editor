@@ -28,6 +28,9 @@ declare module '@tiptap/core' {
     pageBreak: {
       setPageBreak: () => ReturnType;
     };
+    docflowLineHeight: {
+      setLineHeight: (value: string) => ReturnType;
+    };
   }
 }
 
@@ -130,6 +133,39 @@ export const Indent = Extension.create<{ types: string[]; max: number; step: num
   },
 });
 
+/** Межстрочный интервал абзаца — хранится в JSON и уходит в .docx. */
+export const LineHeight = Extension.create({
+  name: 'lineHeight',
+  addGlobalAttributes() {
+    return [
+      {
+        types: ['paragraph', 'heading'],
+        attributes: {
+          lineHeight: {
+            default: null,
+            parseHTML: (element) => element.style.lineHeight || null,
+            renderHTML: (attributes) =>
+              attributes.lineHeight
+                ? { style: `line-height: ${String(attributes.lineHeight)}` }
+                : {},
+          },
+        },
+      },
+    ];
+  },
+  addCommands() {
+    return {
+      setLineHeight:
+        (value: string) =>
+        ({ state, commands }) => {
+          const type = state.selection.$from.parent.type.name;
+          if (type !== 'paragraph' && type !== 'heading') return false;
+          return commands.updateAttributes(type, { lineHeight: value || null });
+        },
+    };
+  },
+});
+
 /** Разрыв страницы: атомарный блок, в печати даёт break-after: page. */
 export const PageBreak = Node.create({
   name: 'pageBreak',
@@ -186,6 +222,7 @@ export function buildExtensions() {
     Highlight.configure({ multicolor: true }),
     TextAlign.configure({ types: ['heading', 'paragraph'] }),
     Indent,
+    LineHeight,
     PageBreak,
     ResizableImage.configure({ inline: false, allowBase64: true }),
     Table.configure({ resizable: true, allowTableNodeSelection: true }),

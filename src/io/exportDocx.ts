@@ -1,5 +1,5 @@
 import type { JSONContent } from '@tiptap/core';
-import { sectionPage, type MarginPreset } from '../lib/page';
+import { sectionPage, type MarginPreset, type Orientation } from '../lib/page';
 import {
   AlignmentType,
   BorderStyle,
@@ -9,6 +9,7 @@ import {
   HighlightColor,
   ImageRun,
   LevelFormat,
+  LineRuleType,
   Packer,
   PageBreak,
   Paragraph,
@@ -39,6 +40,20 @@ const ALIGNMENTS: Record<string, (typeof AlignmentType)[keyof typeof AlignmentTy
 };
 
 const NUMBERING_REFERENCE = 'docflow-numbered';
+
+/** Межстрочный интервал из JSON в OOXML (240 twips = одинарный). */
+export function lineSpacing(
+  value: unknown,
+): { line: number; lineRule: (typeof LineRuleType)[keyof typeof LineRuleType] } | undefined {
+  const numeric = Number(value);
+  if (!value || !Number.isFinite(numeric) || numeric <= 0) return undefined;
+  return { line: Math.round(numeric * 240), lineRule: LineRuleType.AUTO };
+}
+
+/** Первая строка таблицы повторяется на каждой странице Word. */
+export function isHeaderRow(row: JSONContent): boolean {
+  return (row.content ?? []).some((cell) => cell.type === 'tableHeader');
+}
 
 function toHex(color: string | undefined): string | undefined {
   if (!color) return undefined;
@@ -150,6 +165,8 @@ function paragraphFromNode(node: JSONContent): Paragraph {
   const alignment = ALIGNMENTS[String(attrs.textAlign)];
   const indent = Number(attrs.indent ?? 0);
 
+  const spacing = lineSpacing(attrs.lineHeight);
+
   if (node.type === 'heading') {
     const level = Math.min(4, Math.max(1, Number(attrs.level ?? 1)));
     return new Paragraph({
@@ -157,6 +174,7 @@ function paragraphFromNode(node: JSONContent): Paragraph {
       children: inlineRuns(node.content),
       ...(alignment ? { alignment } : {}),
       ...(indent > 0 ? { indent: { left: indent * 360 } } : {}),
+      ...(spacing ? { spacing } : {}),
     });
   }
 
@@ -164,6 +182,7 @@ function paragraphFromNode(node: JSONContent): Paragraph {
     children: inlineRuns(node.content),
     ...(alignment ? { alignment } : {}),
     ...(indent > 0 ? { indent: { left: indent * 360 } } : {}),
+    ...(spacing ? { spacing } : {}),
   });
 }
 
@@ -261,7 +280,10 @@ function tableToTable(node: JSONContent): Table {
           : {}),
       });
     });
-    return new TableRow({ children: cells });
+    return new TableRow({
+      children: cells,
+      ...(isHeaderRow(row) ? { tableHeader: true } : {}),
+    });
   });
 
   return new Table({
@@ -319,7 +341,7 @@ function nodesToBlocks(nodes: JSONContent[] = [], listLevel = 0): Block[] {
 export async function exportDocx(
   content: JSONContent,
   title: string,
-  options: { margins?: MarginPreset } = {},
+  options: { margins?: MarginPreset; orientation?: Orientation } = {},
 ): Promise<Blob> {
   const blocks = nodesToBlocks(content.content);
   const children: Block[] = blocks.length > 0 ? blocks : [new Paragraph({ children: [] })];
@@ -354,7 +376,7 @@ export async function exportDocx(
     },
     sections: [
       {
-        properties: { page: sectionPage(options.margins) },
+        properties: { page: sectionPage(options.margins, options.orientation) },
         children,
       },
     ],

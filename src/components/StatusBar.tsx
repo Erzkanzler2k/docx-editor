@@ -5,6 +5,7 @@ import type { SaveState } from './AppBar';
 interface StatusBarProps {
   words: number;
   characters: number;
+  selectionWords: number;
   pages: number;
   zoom: number;
   onZoomChange: (value: number) => void;
@@ -14,6 +15,7 @@ interface StatusBarProps {
 export function StatusBar({
   words,
   characters,
+  selectionWords,
   pages,
   zoom,
   onZoomChange,
@@ -30,6 +32,14 @@ export function StatusBar({
         <Type size={16} />
         {formatNumber(words)} {plural(words, 'слово', 'слова', 'слов')}
       </span>
+      {selectionWords > 0 ? (
+        <>
+          <span className="statusbar__sep" aria-hidden="true" />
+          <span className="statusbar__item" title="Слов в выделении">
+            Выделено: {formatNumber(selectionWords)}
+          </span>
+        </>
+      ) : null}
       <span className="statusbar__sep statusbar__hide-sm" aria-hidden="true" />
       <span className="statusbar__item statusbar__hide-sm" title="Количество символов">
         <Hash size={16} />

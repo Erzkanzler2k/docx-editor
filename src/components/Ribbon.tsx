@@ -22,6 +22,8 @@ import {
   Merge,
   Minus,
   Palette,
+  RectangleHorizontal,
+  RectangleVertical,
   Rows3,
   Search,
   SeparatorHorizontal,
@@ -38,6 +40,7 @@ import {
 import { Dropdown } from './Dropdown';
 import { useEditorTick } from '../lib/hooks';
 import type { MarginPreset } from './EditorPane';
+import type { Orientation } from '../lib/page';
 
 type TabId = 'home' | 'insert' | 'layout' | 'view';
 
@@ -74,6 +77,8 @@ interface RibbonProps {
   zoom: number;
   onZoomChange: (value: number) => void;
   onFitWidth: () => void;
+  orientation: Orientation;
+  onOrientationChange: (value: Orientation) => void;
 }
 
 function RibbonButton({
@@ -244,6 +249,8 @@ export function Ribbon({
   zoom,
   onZoomChange,
   onFitWidth,
+  orientation,
+  onOrientationChange,
 }: RibbonProps) {
   const [tab, setTab] = useState<TabId>('home');
   useEditorTick(editor);
@@ -253,6 +260,11 @@ export function Ribbon({
   const rawSize = String(textStyle.fontSize ?? '').replace(/pt$/, '');
   const currentSize = rawSize || '11';
   const inTable = editor.isActive('table');
+
+  const lineHeightAttrs = editor.isActive('heading')
+    ? editor.getAttributes('heading')
+    : editor.getAttributes('paragraph');
+  const currentLineHeight = String(lineHeightAttrs.lineHeight ?? '');
 
   const blockType = editor.isActive('heading', { level: 1 })
     ? 'h1'
@@ -519,6 +531,24 @@ export function Ribbon({
             </Group>
 
             <Group label="Абзац">
+              <select
+                className="ribbon-select"
+                style={{ width: 88 }}
+                aria-label="Межстрочный интервал"
+                value={currentLineHeight}
+                onChange={(event) =>
+                  editor.chain().focus().setLineHeight(event.target.value).run()
+                }
+              >
+                <option value="">1,0</option>
+                <option value="1.15">1,15</option>
+                <option value="1.5">1,5</option>
+                <option value="2">2,0</option>
+                {currentLineHeight &&
+                !['1', '1.15', '1.5', '2'].includes(currentLineHeight) ? (
+                  <option value={currentLineHeight}>{currentLineHeight}</option>
+                ) : null}
+              </select>
               <RibbonButton
                 label="Маркированный список"
                 active={editor.isActive('bulletList')}
@@ -657,6 +687,24 @@ export function Ribbon({
                 onClick={() => editor.chain().focus().decreaseIndent().run()}
               >
                 <IndentDecrease size={16} />
+              </RibbonButton>
+            </Group>
+            <Group label="Ориентация">
+              <RibbonButton
+                label="Книжная ориентация"
+                active={orientation === 'portrait'}
+                onClick={() => onOrientationChange('portrait')}
+                wide
+              >
+                <RectangleVertical size={16} /> Книжная
+              </RibbonButton>
+              <RibbonButton
+                label="Альбомная ориентация"
+                active={orientation === 'landscape'}
+                onClick={() => onOrientationChange('landscape')}
+                wide
+              >
+                <RectangleHorizontal size={16} /> Альбомная
               </RibbonButton>
             </Group>
             <Group label="Формат">

@@ -490,13 +490,13 @@
 }
 
 .page-shell {
-  width: 794px;
+  width: var(--page-w, 794px);
   max-width: 100%;
 }
 
 .page {
-  width: 794px;
-  min-height: 1123px;
+  width: var(--page-w, 794px);
+  min-height: var(--page-h, 1123px);
   background: var(--paper);
   box-shadow: var(--shadow-page);
   padding: var(--page-pad, 80px 88px);

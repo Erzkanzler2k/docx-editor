@@ -394,6 +394,10 @@
     content: none;
   }
 
+  .page .tiptap table tr:first-child:has(th) {
+    display: table-header-group;
+  }
+
   .page .tiptap table,
   .page .tiptap img,
   .page .tiptap blockquote,

@@ -139,6 +139,17 @@ describe('редактор: расширения и команды', () => {
     expect(html).toContain('Georgia');
   });
 
+  it('ставит и снимает межстрочный интервал', () => {
+    const e = mount('<p>абзац</p>');
+    e.chain().focus().setLineHeight('1.5').run();
+
+    expect(e.getJSON().content?.[0]?.attrs?.lineHeight).toBe('1.5');
+    expect(e.getHTML()).toContain('line-height: 1.5');
+
+    e.chain().focus().setLineHeight('').run();
+    expect(e.getJSON().content?.[0]?.attrs?.lineHeight).toBeNull();
+  });
+
   it('делает отступ абзаца', () => {
     const e = mount('<p>абзац</p>');
     e.chain().focus().increaseIndent().run();

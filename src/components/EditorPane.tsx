@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import type { Editor } from '@tiptap/core';
 import { EditorContent } from '@tiptap/react';
 import { ImageIcon } from 'lucide-react';
-import { PAGE_PRESETS, type MarginPreset } from '../lib/page';
+import { PAGE_PRESETS, pageWidth, type MarginPreset, type Orientation } from '../lib/page';
 
 export type { MarginPreset };
 
@@ -17,20 +17,29 @@ interface EditorPaneProps {
   editor: Editor;
   zoom: number;
   margins: MarginPreset;
+  orientation: Orientation;
   onEditAlt: () => void;
 }
 
-export function EditorPane({ editor, zoom, margins, onEditAlt }: EditorPaneProps) {
+export function EditorPane({
+  editor,
+  zoom,
+  margins,
+  orientation,
+  onEditAlt,
+}: EditorPaneProps) {
   const imageActive = editor.isActive('image');
   const imageWidth = String(editor.getAttributes('image').width ?? '');
 
   const style = {
     '--zoom': zoom,
     '--page-pad': PAGE_PRESETS[margins].padding,
+    '--page-w': `${pageWidth(orientation)}px`,
+    '--page-h': orientation === 'landscape' ? '794px' : '1123px',
   } as CSSProperties;
 
   return (
-    <main className="canvas">
+    <main className="canvas" style={style}>
       {imageActive ? (
         <div className="image-bar" role="toolbar" aria-label="Размер изображения">
           <ImageIcon size={16} />
@@ -66,7 +75,7 @@ export function EditorPane({ editor, zoom, margins, onEditAlt }: EditorPaneProps
       ) : null}
 
       <div className="page-shell">
-        <div className="page" style={style}>
+        <div className="page">
           <EditorContent editor={editor} />
         </div>
       </div>

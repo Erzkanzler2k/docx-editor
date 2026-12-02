@@ -12,8 +12,15 @@ import { useToast } from '../components/Toasts';
 import { buildExtensions } from '../editor/extensions';
 import { useEditorTick, useTheme } from '../lib/hooks';
 import { clamp, docxFileName, stripExtension } from '../lib/utils';
-import { isMarginPreset, printMarginCss } from '../lib/page';
+import {
+  isMarginPreset,
+  isOrientation,
+  pageWidth,
+  printMarginCss,
+  type Orientation,
+} from '../lib/page';
 import { matchShortcut } from '../lib/shortcuts';
+import { countWords } from '../lib/text';
 import { TEMPLATES, templateContent, type DocTemplate } from '../templates';
 import { downloadBlob } from '../io/download';
 import { exportHtml } from '../io/exportHtml';
@@ -32,6 +39,7 @@ import {
 } from '../store/documents';
 
 const MARGINS_KEY = 'docflow:margins';
+const ORIENTATION_KEY = 'docflow:orientation';
 
 function normalizeUrl(input: string): string {
   const value = input.trim();
@@ -68,6 +76,11 @@ export function Workspace() {
   const [margins, setMargins] = useState<MarginPreset>(() => {
     const stored = localStorage.getItem(MARGINS_KEY);
     return stored && isMarginPreset(stored) ? stored : 'normal';
+  });
+
+  const [orientation, setOrientation] = useState<Orientation>(() => {
+    const stored = localStorage.getItem(ORIENTATION_KEY);
+    return stored && isOrientation(stored) ? stored : 'portrait';
   });
 
   const [linkOpen, setLinkOpen] = useState(false);
@@ -247,8 +260,9 @@ export function Workspace() {
       style.id = 'print-margin';
       document.head.appendChild(style);
     }
-    style.textContent = printMarginCss(margins);
-  }, [margins]);
+    style.textContent = printMarginCss(margins, orientation);
+    localStorage.setItem(ORIENTATION_KEY, orientation);
+  }, [margins, orientation]);
 
   useEffect(() => {
     const onVisibility = () => {
@@ -332,13 +346,13 @@ export function Workspace() {
     try {
       await flush();
       const { exportDocx } = await import('../io/exportDocx');
-      const blob = await exportDocx(editor.getJSON(), title, { margins });
+      const blob = await exportDocx(editor.getJSON(), title, { margins, orientation });
       downloadBlob(blob, docxFileName(title));
       toast('Файл .docx скачан');
     } catch {
       toast('Не удалось собрать .docx', 'error');
     }
-  }, [editor, flush, margins, title, toast]);
+  }, [editor, flush, margins, orientation, title, toast]);
 
   const exportBackup = useCallback(async () => {
     try {
@@ -482,8 +496,9 @@ export function Workspace() {
   const fitWidth = useCallback(() => {
     const canvas = document.querySelector<HTMLElement>('.canvas');
     const available = (canvas?.clientWidth ?? 900) - 52;
-    setZoom(clamp(Math.round((available / 794) * 100) / 100, 0.5, 2));
-  }, []);
+    const width = pageWidth(orientation);
+    setZoom(clamp(Math.round((available / width) * 100) / 100, 0.5, 2));
+  }, [orientation]);
 
   // Горячие клавиши приложения.
   useEffect(() => {
@@ -595,6 +610,11 @@ export function Workspace() {
 
   const words = editor?.storage.characterCount.words() ?? 0;
   const characters = editor?.storage.characterCount.characters() ?? 0;
+  const selection = editor?.state.selection;
+  const selectionWords =
+    editor && selection && !selection.empty
+      ? countWords(editor.state.doc.textBetween(selection.from, selection.to, ' '))
+      : 0;
   const pages = (() => {
     if (!editor) return 1;
     const height = (editor.view.dom as HTMLElement).scrollHeight ?? 0;
@@ -634,6 +654,8 @@ export function Workspace() {
             zoom={zoom}
             onZoomChange={setZoom}
             onFitWidth={fitWidth}
+            orientation={orientation}
+            onOrientationChange={setOrientation}
           />
 
           <FindBar editor={editor} open={findOpen} onClose={() => setFindOpen(false)} />
@@ -662,6 +684,7 @@ export function Workspace() {
               editor={editor}
               zoom={zoom}
               margins={margins}
+              orientation={orientation}
               onEditAlt={openAltDialog}
             />
           </div>
@@ -669,6 +692,7 @@ export function Workspace() {
           <StatusBar
             words={words}
             characters={characters}
+            selectionWords={selectionWords}
             pages={pages}
             zoom={zoom}
             onZoomChange={setZoom}

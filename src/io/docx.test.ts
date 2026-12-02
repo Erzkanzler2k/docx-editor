@@ -11,7 +11,7 @@ import {
 } from 'docx';
 import mammoth from 'mammoth';
 import type { JSONContent } from '@tiptap/core';
-import { exportDocx } from './exportDocx';
+import { exportDocx, isHeaderRow, lineSpacing } from './exportDocx';
 import { docxFileName } from '../lib/utils';
 import { importDocx, sanitizeImportedHtml, htmlToPlainText } from './importDocx';
 import { exportHtml } from './exportHtml';
@@ -190,6 +190,23 @@ describe('экспорт .docx', () => {
   it('переживает документ без содержимого', async () => {
     const blob = await exportDocx({ type: 'doc', content: [] }, 'Пустой');
     expect(blob.size).toBeGreaterThan(100);
+  });
+
+  it('маппит межстрочный интервал в OOXML', () => {
+    expect(lineSpacing('1.5')).toEqual({ line: 360, lineRule: 'auto' });
+    expect(lineSpacing('2')).toEqual({ line: 480, lineRule: 'auto' });
+    expect(lineSpacing('')).toBeUndefined();
+    expect(lineSpacing(null)).toBeUndefined();
+    expect(lineSpacing('abc')).toBeUndefined();
+  });
+
+  it('распознаёт строку-шапку таблицы', () => {
+    expect(
+      isHeaderRow({ type: 'tableRow', content: [{ type: 'tableHeader' }, { type: 'tableCell' }] }),
+    ).toBe(true);
+    expect(
+      isHeaderRow({ type: 'tableRow', content: [{ type: 'tableCell' }, { type: 'tableCell' }] }),
+    ).toBe(false);
   });
 
   it('формирует безопасное имя файла', () => {
