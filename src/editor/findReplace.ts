@@ -40,14 +40,64 @@ export function findTextMatches(text: string, query: string, caseSensitive = fal
   return matches;
 }
 
+interface TextSegment {
+  /** Абсолютная позиция начала текстового узла в документе. */
+  docStart: number;
+  /** Смещение узла в «плоской» строке блока. */
+  flatStart: number;
+  length: number;
+}
+
+function flatOffsetToPos(segments: TextSegment[], offset: number): number | null {
+  for (const segment of segments) {
+    if (offset < segment.flatStart + segment.length) {
+      return segment.docStart + (offset - segment.flatStart);
+    }
+  }
+
+  const last = segments[segments.length - 1];
+  if (last && offset === last.flatStart + last.length) {
+    return last.docStart + last.length;
+  }
+  return null;
+}
+
+/**
+ * Ищет по «плоскому» тексту каждого текстового блока, поэтому фраза,
+ * разбитая жирным или курсивом, находится как одно совпадение.
+ * Через границу абзацев поиск не идёт.
+ */
 function collectMatches(doc: PMNode, query: string, caseSensitive: boolean): FindMatch[] {
   if (!query) return [];
   const matches: FindMatch[] = [];
 
   doc.descendants((node, pos) => {
-    if (!node.isText || !node.text) return;
-    for (const found of findTextMatches(node.text, query, caseSensitive)) {
-      matches.push({ from: pos + found.start, to: pos + found.end });
+    if (!node.isTextblock) return;
+
+    let flat = '';
+    const segments: TextSegment[] = [];
+
+    node.forEach((child, offset) => {
+      if (child.isText && child.text) {
+        segments.push({
+          docStart: pos + 1 + offset,
+          flatStart: flat.length,
+          length: child.text.length,
+        });
+        flat += child.text;
+      } else if (child.type.name === 'hardBreak') {
+        flat += '\n';
+      }
+    });
+
+    if (!flat) return;
+
+    for (const found of findTextMatches(flat, query, caseSensitive)) {
+      const from = flatOffsetToPos(segments, found.start);
+      const to = flatOffsetToPos(segments, found.end);
+      if (from !== null && to !== null && to > from) {
+        matches.push({ from, to });
+      }
     }
   });
 

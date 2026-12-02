@@ -43,6 +43,28 @@ describe('поиск и замена в документе', () => {
     editor = null;
   });
 
+  it('находит фразу, разбитую форматированием', () => {
+    const e = mount('<p>кот <strong>и</strong> кот</p>');
+    e.commands.setSearchQuery('кот и');
+    expect(searchState(e)?.matches).toHaveLength(1);
+
+    const match = searchState(e)?.matches[0];
+    expect(e.state.doc.textBetween(match!.from, match!.to)).toBe('кот и');
+  });
+
+  it('не ищет через границу абзацев', () => {
+    const e = mount('<p>кот</p><p>кот</p>');
+    e.commands.setSearchQuery('кот кот');
+    expect(searchState(e)?.matches).toHaveLength(0);
+  });
+
+  it('заменяет фразу через границы форматирования', () => {
+    const e = mount('<p>кот <em>и</em> кот</p>');
+    e.commands.setSearchQuery('кот и');
+    e.commands.replaceAll('пёс');
+    expect(e.getText().replace(/\s+/g, ' ').trim()).toBe('пёс кот');
+  });
+
   it('собирает совпадения по всему документу', () => {
     const e = mount('<p>кот и кит</p><p>ещё кот</p>');
     e.commands.setSearchQuery('кот');
