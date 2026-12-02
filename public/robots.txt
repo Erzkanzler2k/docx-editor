@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://erzkanzler2k.github.io/docx-editor/sitemap.xml
+Host: erzkanzler2k.github.io
