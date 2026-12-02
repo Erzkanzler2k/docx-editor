@@ -22,17 +22,17 @@ export function StatusBar({
   return (
     <footer className="statusbar">
       <span className="statusbar__item" title="Приблизительное число страниц">
-        <FileText size={13} />
+        <FileText size={16} />
         {pages} {plural(pages, 'страница', 'страницы', 'страниц')}
       </span>
       <span className="statusbar__sep" aria-hidden="true" />
       <span className="statusbar__item" title="Количество слов">
-        <Type size={13} />
+        <Type size={16} />
         {formatNumber(words)} {plural(words, 'слово', 'слова', 'слов')}
       </span>
       <span className="statusbar__sep statusbar__hide-sm" aria-hidden="true" />
       <span className="statusbar__item statusbar__hide-sm" title="Количество символов">
-        <Hash size={13} />
+        <Hash size={16} />
         {formatNumber(characters)} {plural(characters, 'символ', 'символа', 'символов')}
       </span>
 

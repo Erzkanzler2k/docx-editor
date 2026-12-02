@@ -56,7 +56,7 @@ export function AppBar({
         aria-label="Показать список документов"
         title="Документы"
       >
-        <PanelLeft size={17} />
+        <PanelLeft size={16} />
       </button>
 
       <a className="brand" href="#/" aria-label="DocFlow — на главную" onClick={onGoHome}>
@@ -77,22 +77,22 @@ export function AppBar({
         }
       >
         <button className="popover__item" data-menu-item onClick={onNew}>
-          <FilePlus2 size={15} /> Новый документ
+          <FilePlus2 size={16} /> Новый документ
         </button>
         <button className="popover__item" data-menu-item onClick={onOpenDocx}>
-          <Upload size={15} /> Открыть .docx
+          <Upload size={16} /> Открыть .docx
           <span className="kbd">Ctrl+O</span>
         </button>
         <div className="popover__sep" />
         <button className="popover__item" data-menu-item onClick={onSaveDocx}>
-          <Download size={15} /> Скачать .docx
+          <Download size={16} /> Скачать .docx
           <span className="kbd">Ctrl+S</span>
         </button>
         <button className="popover__item" data-menu-item onClick={onExportHtml}>
-          <FileCode2 size={15} /> Экспорт в HTML
+          <FileCode2 size={16} /> Экспорт в HTML
         </button>
         <button className="popover__item" data-menu-item onClick={onPrint}>
-          <Printer size={15} /> Печать или PDF
+          <Printer size={16} /> Печать или PDF
           <span className="kbd">Ctrl+P</span>
         </button>
       </Dropdown>
@@ -119,10 +119,10 @@ export function AppBar({
           aria-label={theme === 'light' ? 'Включить тёмную тему' : 'Включить светлую тему'}
           title="Тема"
         >
-          {theme === 'light' ? <Moon size={17} /> : <Sun size={17} />}
+          {theme === 'light' ? <Moon size={16} /> : <Sun size={16} />}
         </button>
         <button className="btn btn--primary" onClick={onSaveDocx} title="Скачать документ в формате .docx">
-          <Download size={15} />
+          <Download size={16} />
           <span className="btn__label">Скачать .docx</span>
         </button>
       </div>

@@ -11,13 +11,13 @@
     monospace;
 
   --r-sm: 4px;
-  --r-md: 7px;
-  --r-lg: 11px;
+  --r-md: 8px;
+  --r-lg: 12px;
   --r-xl: 16px;
 
-  --dur-1: 110ms;
+  --dur-1: 140ms;
   --dur-2: 180ms;
-  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
   --appbar-h: 48px;
   --tabs-h: 34px;

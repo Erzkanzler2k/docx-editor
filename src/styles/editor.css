@@ -250,9 +250,7 @@
   background: var(--paper);
   color: var(--ink-3);
   font-family: var(--font-ui);
-  font-size: 10px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 12px;
   white-space: nowrap;
 }
 

@@ -43,7 +43,7 @@ export function FindBar({ editor, open, onClose }: FindBarProps) {
   return (
     <div className="findbar" role="search" aria-label="Поиск и замена">
       <div className="findbar__row">
-        <Search size={15} className="findbar__icon" aria-hidden="true" />
+        <Search size={16} className="findbar__icon" aria-hidden="true" />
         <input
           ref={inputRef}
           className="findbar__input"

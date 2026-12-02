@@ -146,7 +146,7 @@ function ColorMenu({
           title={kind === 'text' ? 'Цвет текста' : 'Цвет выделения'}
           aria-label={kind === 'text' ? 'Цвет текста' : 'Цвет выделения'}
         >
-          {kind === 'text' ? <Palette size={15} /> : <Highlighter size={15} />}
+          {kind === 'text' ? <Palette size={16} /> : <Highlighter size={16} />}
           <span className="color-btn__bar" style={{ background: current || (kind === 'text' ? '#16181c' : '#ffe58a') }} />
         </button>
       }
@@ -185,7 +185,7 @@ function ColorMenu({
           else editor.chain().focus().unsetHighlight().run();
         }}
       >
-        <Eraser size={14} /> {kind === 'text' ? 'Без цвета' : 'Без выделения'}
+        <Eraser size={16} /> {kind === 'text' ? 'Без цвета' : 'Без выделения'}
       </button>
     </Dropdown>
   );
@@ -310,14 +310,14 @@ export function Ribbon({
           data-menu-item
           onClick={() => editor.chain().focus().addRowAfter().run()}
         >
-          <Rows3 size={15} /> Добавить строку
+          <Rows3 size={16} /> Добавить строку
         </button>
         <button
           className="popover__item"
           data-menu-item
           onClick={() => editor.chain().focus().addColumnAfter().run()}
         >
-          <Columns3 size={15} /> Добавить колонку
+          <Columns3 size={16} /> Добавить колонку
         </button>
         <div className="popover__sep" />
         <button
@@ -325,14 +325,14 @@ export function Ribbon({
           data-menu-item
           onClick={() => editor.chain().focus().mergeCells().run()}
         >
-          <Merge size={15} /> Объединить ячейки
+          <Merge size={16} /> Объединить ячейки
         </button>
         <button
           className="popover__item"
           data-menu-item
           onClick={() => editor.chain().focus().splitCell().run()}
         >
-          <SplitSquareHorizontal size={15} /> Разъединить ячейки
+          <SplitSquareHorizontal size={16} /> Разъединить ячейки
         </button>
         <div className="popover__sep" />
         <button
@@ -340,21 +340,21 @@ export function Ribbon({
           data-menu-item
           onClick={() => editor.chain().focus().deleteRow().run()}
         >
-          <Minus size={15} /> Удалить строку
+          <Minus size={16} /> Удалить строку
         </button>
         <button
           className="popover__item"
           data-menu-item
           onClick={() => editor.chain().focus().deleteColumn().run()}
         >
-          <Trash2 size={15} /> Удалить колонку
+          <Trash2 size={16} /> Удалить колонку
         </button>
         <button
           className="popover__item popover__item--danger"
           data-menu-item
           onClick={() => editor.chain().focus().deleteTable().run()}
         >
-          <Table size={15} /> Удалить таблицу
+          <Table size={16} /> Удалить таблицу
         </button>
       </Dropdown>
     </Group>

@@ -54,7 +54,7 @@ export function Sidebar({
           <span className="sidebar__title">Документы · {documents.length}</span>
           <div style={{ display: 'flex', gap: 2 }}>
             <button className="icon-btn" onClick={onImport} title="Открыть .docx" aria-label="Открыть .docx">
-              <Upload size={15} />
+              <Upload size={16} />
             </button>
             <button className="icon-btn" onClick={onCreate} title="Новый документ" aria-label="Новый документ">
               <Plus size={16} />
@@ -65,7 +65,7 @@ export function Sidebar({
               aria-label="Скрыть список"
               title="Скрыть"
             >
-              <X size={15} />
+              <X size={16} />
             </button>
           </div>
         </div>
@@ -94,7 +94,7 @@ export function Sidebar({
                   aria-current={doc.id === currentId}
                   onClick={() => onSelect(doc.id)}
                 >
-                  <FileText size={14} className="doc-item__icon" aria-hidden="true" />
+                  <FileText size={16} className="doc-item__icon" aria-hidden="true" />
                   <span className="doc-item__name">{doc.title}</span>
                   <span className="doc-item__meta">изменён {formatRelative(doc.updatedAt)}</span>
                 </button>
@@ -104,15 +104,15 @@ export function Sidebar({
                     ariaLabel={`Действия с документом ${doc.title}`}
                     trigger={
                       <button className="icon-btn" aria-label={`Действия: ${doc.title}`}>
-                        <MoreHorizontal size={15} />
+                        <MoreHorizontal size={16} />
                       </button>
                     }
                   >
                     <button className="popover__item" data-menu-item onClick={() => onRename(doc)}>
-                      <Pencil size={14} /> Переименовать
+                      <Pencil size={16} /> Переименовать
                     </button>
                     <button className="popover__item" data-menu-item onClick={() => onDuplicate(doc)}>
-                      <Copy size={14} /> Дублировать
+                      <Copy size={16} /> Дублировать
                     </button>
                     <div className="popover__sep" />
                     <button
@@ -120,7 +120,7 @@ export function Sidebar({
                       data-menu-item
                       onClick={() => onDelete(doc)}
                     >
-                      <Trash2 size={14} /> Удалить
+                      <Trash2 size={16} /> Удалить
                     </button>
                   </Dropdown>
                 </div>

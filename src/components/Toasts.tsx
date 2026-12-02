@@ -41,7 +41,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div className="toasts" role="status" aria-live="polite">
         {items.map((item) => (
           <div key={item.id} className={`toast ${item.tone === 'error' ? 'toast--error' : ''}`}>
-            {item.tone === 'error' ? <AlertCircle size={15} /> : <Check size={15} />}
+            {item.tone === 'error' ? <AlertCircle size={16} /> : <Check size={16} />}
             <span>{item.message}</span>
           </div>
         ))}

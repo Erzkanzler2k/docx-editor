@@ -37,7 +37,7 @@ export function EditorPane({ editor, zoom, margins }: EditorPaneProps) {
     <main className="canvas">
       {imageActive ? (
         <div className="image-bar" role="toolbar" aria-label="Размер изображения">
-          <ImageIcon size={14} />
+          <ImageIcon size={16} />
           <span>Ширина:</span>
           {IMAGE_WIDTHS.map((preset) => (
             <button

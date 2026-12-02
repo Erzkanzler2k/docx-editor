@@ -111,7 +111,7 @@ export function Landing() {
             <a href="#faq">Вопросы</a>
           </div>
           <button className="icon-btn" onClick={toggleTheme} aria-label="Переключить тему">
-            <Moon size={17} />
+            <Moon size={16} />
           </button>
           <a className="btn btn--primary" href="#/app">
             Открыть редактор
@@ -123,12 +123,9 @@ export function Landing() {
         <div className="l-wrap l-hero__inner">
           <div>
             <span className="eyebrow">
-              <span className="eyebrow__dot" aria-hidden="true" />
               Бесплатно · без регистрации · без установки
             </span>
-            <h1>
-              Документы Word <em>в браузере</em>
-            </h1>
+            <h1>Документы Word в браузере</h1>
             <p className="l-hero__lead">
               Пишите и оформляйте текст, вставляйте таблицы и картинки, открывайте
               и сохраняйте <strong>.docx</strong>, печатайте в PDF. Всё работает
@@ -143,55 +140,50 @@ export function Landing() {
               </a>
             </div>
             <ul className="l-hero__facts">
-              <li><Check size={14} /> Файлы остаются у вас</li>
-              <li><Check size={14} /> .docx на вход и выход</li>
-              <li><Check size={14} /> Работает офлайн после загрузки</li>
+              <li><Check size={16} /> Файлы остаются у вас</li>
+              <li><Check size={16} /> .docx на вход и выход</li>
+              <li><Check size={16} /> Данные не покидают браузер</li>
             </ul>
           </div>
 
-          <div className="mock" aria-hidden="true">
-            <div className="mock__bar">
-              <span className="mock__dot" />
-              <span className="mock__dot" />
-              <span className="mock__dot" />
-              <span className="mock__title">Отчёт за квартал.docx</span>
-            </div>
-            <div className="mock__ribbon">
-              <span className="mock__pill" style={{ width: 58 }} />
-              <span className="mock__pill" style={{ width: 34 }} />
-              <span className="mock__pill" style={{ width: 42 }} />
-              <span className="mock__pill" style={{ width: 28 }} />
-              <span className="mock__pill" style={{ width: 66 }} />
-            </div>
-            <div className="mock__body">
-              <div className="mock__page">
-                <div className="mock__h">Квартальный отчёт</div>
-                <div className="mock__sub">DocFlow · документ A4 · автосохранение</div>
-                <div className="mock__line mock__line--92" />
-                <div className="mock__line mock__line--80" />
-                <div className="mock__line mock__line--64" />
-                <div className="mock__table">
-                  <div className="mock__row">
-                    <span className="mock__cell" />
-                    <span className="mock__cell" />
-                    <span className="mock__cell" />
-                  </div>
-                  <div className="mock__row">
-                    <span className="mock__cell" />
-                    <span className="mock__cell" />
-                    <span className="mock__cell" />
-                  </div>
-                  <div className="mock__row">
-                    <span className="mock__cell" />
-                    <span className="mock__cell" />
-                    <span className="mock__cell" />
-                  </div>
-                </div>
-                <div className="mock__line mock__line--48" style={{ marginTop: 14 }} />
+          <div className="preview" aria-hidden="true">
+            <div className="preview__page">
+              <div className="preview__head">
+                <h3>Отчёт за квартал</h3>
+                <span className="preview__meta">Июль — сентябрь 2026</span>
               </div>
-              <span className="mock__badge">
-                <Check size={13} /> Сохранено в браузере
-              </span>
+              <p>
+                Выручка выросла на <mark>18%</mark> к прошлому кварталу. План
+                перевыполнен в двух регионах из трёх, розница осталась на уровне
+                августа.
+              </p>
+              <table>
+                <thead>
+                  <tr>
+                    <th>Регион</th>
+                    <th className="num">План, ₽</th>
+                    <th className="num">Факт, ₽</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Москва</td>
+                    <td className="num">1 800 000</td>
+                    <td className="num">2 140 000</td>
+                  </tr>
+                  <tr>
+                    <td>Санкт-Петербург</td>
+                    <td className="num">1 200 000</td>
+                    <td className="num">1 386 000</td>
+                  </tr>
+                  <tr>
+                    <td>Регионы</td>
+                    <td className="num">1 200 000</td>
+                    <td className="num">1 430 000</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p className="preview__foot">Подготовила А. Смирнова · 30 сентября 2026</p>
             </div>
           </div>
         </div>
@@ -199,10 +191,10 @@ export function Landing() {
 
       <div className="l-wrap">
         <div className="l-stats">
-          <div className="l-stat"><div className="l-stat__value">0 ₽</div><div className="l-stat__label">бесплатно навсегда</div></div>
+          <div className="l-stat"><div className="l-stat__value">0 ₽</div><div className="l-stat__label">без оплаты</div></div>
           <div className="l-stat"><div className="l-stat__value">.docx</div><div className="l-stat__label">открытие и сохранение</div></div>
-          <div className="l-stat"><div className="l-stat__value">0</div><div className="l-stat__label">регистраций и аккаунтов</div></div>
-          <div className="l-stat"><div className="l-stat__value">1 клик</div><div className="l-stat__label">до начала работы</div></div>
+          <div className="l-stat"><div className="l-stat__value">0</div><div className="l-stat__label">регистраций</div></div>
+          <div className="l-stat"><div className="l-stat__value">A4</div><div className="l-stat__label">210 × 297 мм</div></div>
         </div>
       </div>
 
@@ -210,7 +202,7 @@ export function Landing() {
         <div className="l-wrap">
           <div className="l-head">
             <span className="l-kicker">Возможности</span>
-            <h2>Всё, что нужно для рабочего документа</h2>
+            <h2>От заголовка до готового .docx</h2>
             <p>
               Не демонстрация кнопок: каждая функция работает и сохраняется
               в файл. Без «скоро», «в разработке» и мёртвых меню.
@@ -220,7 +212,7 @@ export function Landing() {
             {FEATURES.map((feature) => (
               <article className="l-card" key={feature.title}>
                 <span className="l-card__icon">
-                  <feature.icon size={17} />
+                  <feature.icon size={18} />
                 </span>
                 <h3>{feature.title}</h3>
                 <p>{feature.text}</p>
@@ -242,28 +234,28 @@ export function Landing() {
           </div>
           <div className="l-limits">
             <div className="l-limit">
-              <AlertCircle size={17} />
+              <AlertCircle size={16} />
               <div>
                 <strong>Совместное редактирование</strong>
                 <p>Нет аккаунтов и синхронизации: одновременно работать над одним файлом из разных браузеров нельзя.</p>
               </div>
             </div>
             <div className="l-limit">
-              <AlertCircle size={17} />
+              <AlertCircle size={16} />
               <div>
                 <strong>Трекинг изменений и комментарии</strong>
                 <p>Рецензирование требует серверной модели версий. В этой версии правки вносятся напрямую.</p>
               </div>
             </div>
             <div className="l-limit">
-              <AlertCircle size={17} />
+              <AlertCircle size={16} />
               <div>
                 <strong>Сложная вёрстка Word</strong>
                 <p>Колонтитулы, сноски и многоколоночный текст при импорте упрощаются: движок не воспроизводит весь OOXML.</p>
               </div>
             </div>
             <div className="l-limit">
-              <AlertCircle size={17} />
+              <AlertCircle size={16} />
               <div>
                 <strong>Облачное хранилище</strong>
                 <p>Документы живут в конкретном браузере. Очистка данных сайта удалит их — важное скачивайте в .docx.</p>
@@ -325,7 +317,7 @@ export function Landing() {
               Microsoft — независимый инструмент, совместимый с форматом .docx.
             </p>
             <p>
-              <Link2 size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+              <Link2 size={16} style={{ verticalAlign: '-2px', marginRight: 4 }} />
               Начните без регистрации: <a href="#/app">открыть редактор документов</a>.
             </p>
           </div>
@@ -336,7 +328,7 @@ export function Landing() {
         <div className="l-wrap">
           <div className="l-head">
             <span className="l-kicker">Вопросы</span>
-            <h2>Коротко о главном</h2>
+            <h2>Вопросы о DocFlow</h2>
           </div>
           <div className="l-faq">
             {FAQ.map((item) => (
