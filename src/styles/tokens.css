@@ -1,0 +1,86 @@
+/* DocFlow design tokens.
+   Направление: «редакционный инструмент» — тёплая бумага, чернильный текст,
+   один кобальтовый акцент. Никаких градиентных пятен и «AI-фиолетового». */
+
+:root {
+  --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Inter', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --font-doc: 'Calibri', 'Carlito', 'Segoe UI', -apple-system, Roboto, Arial,
+    sans-serif;
+  --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono',
+    monospace;
+
+  --r-sm: 4px;
+  --r-md: 7px;
+  --r-lg: 11px;
+  --r-xl: 16px;
+
+  --dur-1: 110ms;
+  --dur-2: 180ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+
+  --appbar-h: 48px;
+  --tabs-h: 34px;
+  --ribbon-h: 84px;
+  --status-h: 30px;
+  --sidebar-w: 272px;
+
+  --z-dropdown: 40;
+  --z-overlay: 60;
+  --z-modal: 70;
+  --z-toast: 80;
+}
+
+[data-theme='light'] {
+  --paper: #ffffff;
+  --canvas: #e9e7e1;
+  --surface: #fbfaf7;
+  --surface-2: #f2f0ea;
+  --surface-3: #eae7df;
+  --line: #ddd8ce;
+  --line-strong: #c5bfb2;
+  --ink: #16181c;
+  --ink-2: #4b4f58;
+  --ink-3: #7c818c;
+  --accent: #2f55d4;
+  --accent-hover: #2748b8;
+  --accent-ink: #ffffff;
+  --accent-soft: #e7ecfc;
+  --accent-line: #b9c6f5;
+  --ok: #067647;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --warn: #9a5b00;
+  --shadow-sm: 0 1px 2px rgb(22 24 28 / 8%);
+  --shadow-md: 0 2px 6px rgb(22 24 28 / 9%), 0 8px 24px rgb(22 24 28 / 6%);
+  --shadow-page: 0 1px 3px rgb(22 24 28 / 12%), 0 12px 32px rgb(22 24 28 / 10%);
+  --selection: #cfe0ff;
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --paper: #1c1e23;
+  --canvas: #101216;
+  --surface: #17191e;
+  --surface-2: #1f222a;
+  --surface-3: #262a33;
+  --line: #2d313a;
+  --line-strong: #3d424d;
+  --ink: #e9eaee;
+  --ink-2: #b4b8c1;
+  --ink-3: #858b96;
+  --accent: #7f9cff;
+  --accent-hover: #9bb2ff;
+  --accent-ink: #101a33;
+  --accent-soft: #1d2540;
+  --accent-line: #35436e;
+  --ok: #4ecb8d;
+  --danger: #ff8a80;
+  --danger-soft: #3a1e1c;
+  --warn: #e0a33a;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 40%);
+  --shadow-md: 0 2px 8px rgb(0 0 0 / 45%), 0 10px 30px rgb(0 0 0 / 35%);
+  --shadow-page: 0 1px 2px rgb(0 0 0 / 50%), 0 14px 40px rgb(0 0 0 / 45%);
+  --selection: #2c3d6b;
+  color-scheme: dark;
+}

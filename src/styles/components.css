@@ -1,0 +1,301 @@
+/* ---------- выпадающие меню ---------- */
+
+.dd {
+  position: relative;
+  display: inline-flex;
+}
+
+.dd__trigger {
+  display: inline-flex;
+  align-items: center;
+  line-height: 0;
+}
+
+.popover--portal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 55;
+  max-width: calc(100vw - 16px);
+  max-height: min(70dvh, 520px);
+  overflow-y: auto;
+}
+
+.popover--right {
+  left: auto;
+  right: 0;
+}
+
+.popover__item--danger {
+  color: var(--danger);
+}
+
+.popover__item--danger:hover:not(:disabled) {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.chev {
+  font-size: 10px;
+  opacity: 0.65;
+  margin-left: 2px;
+}
+
+.appbar__file {
+  height: 30px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.appbar__sidebar-toggle {
+  display: none;
+}
+
+/* ---------- палитра ---------- */
+
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(7, 22px);
+  gap: 6px;
+  padding: 6px 8px;
+}
+
+.swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 25%);
+  transition: transform var(--dur-1) var(--ease);
+}
+
+.swatch:hover {
+  transform: scale(1.12);
+}
+
+.swatches__custom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 8px 6px;
+}
+
+.swatches__input {
+  width: 46px;
+  height: 26px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+
+/* ---------- сетка таблицы ---------- */
+
+.table-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+}
+
+.table-picker__row {
+  display: flex;
+  gap: 4px;
+}
+
+.table-picker__cell {
+  width: 21px;
+  height: 21px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--paper);
+  transition: background var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
+}
+
+.table-picker__cell[data-active='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.table-picker__label {
+  padding-top: 4px;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.ribbon-note {
+  padding: 0 8px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+/* ---------- список документов ---------- */
+
+.doc-item-wrap {
+  position: relative;
+}
+
+.doc-item {
+  width: 100%;
+  padding-right: 34px;
+}
+
+.doc-item__actions {
+  position: absolute;
+  right: 2px;
+  top: 5px;
+  opacity: 0;
+  transition: opacity var(--dur-1) var(--ease);
+}
+
+.doc-item-wrap:hover .doc-item__actions,
+.doc-item-wrap:focus-within .doc-item__actions {
+  opacity: 1;
+}
+
+.doc-list__empty {
+  padding: 12px 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+
+.sidebar__close {
+  display: none;
+}
+
+/* ---------- поиск ---------- */
+
+.findbar {
+  position: absolute;
+  top: calc(var(--appbar-h) + var(--tabs-h) + var(--ribbon-h) + 10px);
+  right: 16px;
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: min(430px, calc(100% - 24px));
+  padding: 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-md);
+  animation: pop-in var(--dur-2) var(--ease);
+}
+
+.findbar__row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.findbar__row--replace {
+  padding-left: 22px;
+}
+
+.findbar__icon {
+  margin-left: 4px;
+  color: var(--ink-3);
+  flex: none;
+}
+
+.findbar__input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  font-size: 12.5px;
+}
+
+.findbar__input:focus {
+  outline: none;
+  border-color: var(--accent-line);
+  background: var(--paper);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.findbar__count {
+  min-width: 46px;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.findbar__case {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-sm);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.findbar__case[aria-pressed='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.findbar__replace {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+/* ---------- прочее ---------- */
+
+.app-loading {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.statusbar__zoom-value {
+  min-width: 38px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  .appbar__sidebar-toggle {
+    display: grid;
+  }
+
+  .sidebar__close {
+    display: grid;
+  }
+
+  .findbar {
+    top: calc(var(--appbar-h) + var(--tabs-h) + var(--ribbon-h) + 8px);
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+
+  .appbar__file {
+    padding: 0 8px;
+  }
+}
+
+@media (max-width: 900px) {
+  .ribbon-wrap::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 30px;
+    background: linear-gradient(to right, transparent, var(--paper));
+    pointer-events: none;
+  }
+}
