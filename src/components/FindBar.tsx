@@ -14,6 +14,7 @@ export function FindBar({ editor, open, onClose }: FindBarProps) {
   const [query, setQuery] = useState('');
   const [replacement, setReplacement] = useState('');
   const [caseSensitive, setCaseSensitive] = useState(false);
+  const [wholeWord, setWholeWord] = useState(false);
   const inputRef = useRef<HTMLInputElement | null>(null);
   useEditorTick(editor);
 
@@ -47,8 +48,8 @@ export function FindBar({ editor, open, onClose }: FindBarProps) {
   }, [editor, onClose, open]);
 
   useEffect(() => {
-    editor.commands.setSearchQuery(query, caseSensitive);
-  }, [editor, query, caseSensitive]);
+    editor.commands.setSearchQuery(query, caseSensitive, wholeWord);
+  }, [editor, query, caseSensitive, wholeWord]);
 
   if (!open) return null;
 
@@ -98,6 +99,14 @@ export function FindBar({ editor, open, onClose }: FindBarProps) {
           title="Учитывать регистр"
         >
           Aa
+        </button>
+        <button
+          className="findbar__word"
+          aria-pressed={wholeWord}
+          onClick={() => setWholeWord((value) => !value)}
+          title="Только целые слова"
+        >
+          Слово
         </button>
         <button className="icon-btn" onClick={close} aria-label="Закрыть поиск">
           <X size={16} />

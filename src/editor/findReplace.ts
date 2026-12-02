@@ -16,9 +16,12 @@ export interface FindMatch {
 export interface FindReplaceState {
   query: string;
   caseSensitive: boolean;
+  wholeWord: boolean;
   matches: FindMatch[];
   currentIndex: number;
 }
+
+const WORD_CHAR = /[\p{L}\p{N}_]/u;
 
 export const FindReplaceKey = new PluginKey<FindReplaceState>('findReplace');
 
@@ -27,13 +30,25 @@ function escapeRegex(value: string): string {
 }
 
 /** Все вхождения запроса в строке. Пустой запрос ничего не находит. */
-export function findTextMatches(text: string, query: string, caseSensitive = false): TextMatch[] {
+export function findTextMatches(
+  text: string,
+  query: string,
+  caseSensitive = false,
+  wholeWord = false,
+): TextMatch[] {
   if (!query) return [];
   const regex = new RegExp(escapeRegex(query), caseSensitive ? 'g' : 'gi');
   const matches: TextMatch[] = [];
   let match = regex.exec(text);
   while (match) {
-    matches.push({ start: match.index, end: match.index + match[0].length });
+    const start = match.index;
+    const end = start + match[0].length;
+    const before = start > 0 ? text[start - 1] ?? '' : '';
+    const after = end < text.length ? text[end] ?? '' : '';
+    const fitsWordBoundary =
+      !wholeWord || (!WORD_CHAR.test(before) && !WORD_CHAR.test(after));
+
+    if (fitsWordBoundary) matches.push({ start, end });
     if (match[0].length === 0) regex.lastIndex += 1;
     match = regex.exec(text);
   }
@@ -67,7 +82,12 @@ function flatOffsetToPos(segments: TextSegment[], offset: number): number | null
  * разбитая жирным или курсивом, находится как одно совпадение.
  * Через границу абзацев поиск не идёт.
  */
-function collectMatches(doc: PMNode, query: string, caseSensitive: boolean): FindMatch[] {
+function collectMatches(
+  doc: PMNode,
+  query: string,
+  caseSensitive: boolean,
+  wholeWord: boolean,
+): FindMatch[] {
   if (!query) return [];
   const matches: FindMatch[] = [];
 
@@ -92,7 +112,7 @@ function collectMatches(doc: PMNode, query: string, caseSensitive: boolean): Fin
 
     if (!flat) return;
 
-    for (const found of findTextMatches(flat, query, caseSensitive)) {
+    for (const found of findTextMatches(flat, query, caseSensitive, wholeWord)) {
       const from = flatOffsetToPos(segments, found.start);
       const to = flatOffsetToPos(segments, found.end);
       if (from !== null && to !== null && to > from) {
@@ -107,17 +127,18 @@ function collectMatches(doc: PMNode, query: string, caseSensitive: boolean): Fin
 function buildState(
   query: string,
   caseSensitive: boolean,
+  wholeWord: boolean,
   matches: FindMatch[],
   currentIndex: number,
 ): FindReplaceState {
   const clamped = matches.length === 0 ? -1 : Math.min(currentIndex, matches.length - 1);
-  return { query, caseSensitive, matches, currentIndex: clamped };
+  return { query, caseSensitive, wholeWord, matches, currentIndex: clamped };
 }
 
 declare module '@tiptap/core' {
   interface Commands<ReturnType> {
     findReplace: {
-      setSearchQuery: (query: string, caseSensitive?: boolean) => ReturnType;
+      setSearchQuery: (query: string, caseSensitive?: boolean, wholeWord?: boolean) => ReturnType;
       findNext: () => ReturnType;
       findPrev: () => ReturnType;
       replaceCurrent: (replacement: string) => ReturnType;
@@ -135,32 +156,49 @@ export const FindReplace = Extension.create({
       new Plugin<FindReplaceState>({
         key: FindReplaceKey,
         state: {
-          init: () => buildState('', false, [], -1),
+          init: () => buildState('', false, false, [], -1),
           apply: (tr, previous, _oldState, newState) => {
             const meta = tr.getMeta(FindReplaceKey) as
-              | { type: 'query'; query: string; caseSensitive: boolean }
+              | { type: 'query'; query: string; caseSensitive: boolean; wholeWord: boolean }
               | { type: 'current'; index: number }
               | { type: 'clear' }
               | undefined;
 
             if (meta?.type === 'clear') {
-              return buildState('', false, [], -1);
+              return buildState('', false, false, [], -1);
             }
 
             if (meta?.type === 'query') {
-              const matches = collectMatches(newState.doc, meta.query, meta.caseSensitive);
-              return buildState(meta.query, meta.caseSensitive, matches, -1);
+              const matches = collectMatches(
+                newState.doc,
+                meta.query,
+                meta.caseSensitive,
+                meta.wholeWord,
+              );
+              return buildState(meta.query, meta.caseSensitive, meta.wholeWord, matches, -1);
             }
 
             if (tr.docChanged) {
-              const matches = collectMatches(newState.doc, previous.query, previous.caseSensitive);
-              return buildState(previous.query, previous.caseSensitive, matches, previous.currentIndex);
+              const matches = collectMatches(
+                newState.doc,
+                previous.query,
+                previous.caseSensitive,
+                previous.wholeWord,
+              );
+              return buildState(
+                previous.query,
+                previous.caseSensitive,
+                previous.wholeWord,
+                matches,
+                previous.currentIndex,
+              );
             }
 
             if (meta?.type === 'current') {
               return buildState(
                 previous.query,
                 previous.caseSensitive,
+                previous.wholeWord,
                 previous.matches,
                 meta.index,
               );
@@ -192,10 +230,10 @@ export const FindReplace = Extension.create({
   addCommands() {
     return {
       setSearchQuery:
-        (query: string, caseSensitive = false) =>
+        (query: string, caseSensitive = false, wholeWord = false) =>
         ({ tr, dispatch }) => {
           if (dispatch) {
-            tr.setMeta(FindReplaceKey, { type: 'query', query, caseSensitive });
+            tr.setMeta(FindReplaceKey, { type: 'query', query, caseSensitive, wholeWord });
           }
           return true;
         },

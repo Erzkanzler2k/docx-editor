@@ -30,6 +30,13 @@ describe('поиск: чистая функция матчинга', () => {
     expect(findTextMatches('Кот кот КОТ', 'кот', true)).toHaveLength(1);
   });
 
+  it('ищет только целые слова, когда включён режим', () => {
+    expect(findTextMatches('кот котик кот', 'кот', false, true)).toHaveLength(2);
+    expect(findTextMatches('кот котик кот', 'кот', false, false)).toHaveLength(3);
+    expect(findTextMatches('кот, кот.', 'кот', false, true)).toHaveLength(2);
+    expect(findTextMatches('коты', 'кот', false, true)).toHaveLength(0);
+  });
+
   it('не находит пустую строку и уважает спецсимволы', () => {
     expect(findTextMatches('a.b c', '', false)).toHaveLength(0);
     expect(findTextMatches('a.b c', '.', false)).toHaveLength(1);

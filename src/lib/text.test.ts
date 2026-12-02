@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countWords } from './text';
+import { countWords, documentText, excerptAround } from './text';
 
 describe('подсчёт слов', () => {
   it('считает русский текст', () => {
@@ -17,5 +17,47 @@ describe('подсчёт слов', () => {
 
   it('не считает знаки препинания словами', () => {
     expect(countWords('Привет, мир!')).toBe(2);
+  });
+});
+
+
+describe('текст документа', () => {
+  const doc = {
+    type: 'doc',
+    content: [
+      { type: 'heading', content: [{ type: 'text', text: 'Отчёт' }] },
+      {
+        type: 'paragraph',
+        content: [
+          { type: 'text', text: 'Выручка выросла ' },
+          { type: 'text', text: 'на 18%', marks: [{ type: 'bold' }] },
+        ],
+      },
+      {
+        type: 'table',
+        content: [
+          {
+            type: 'tableRow',
+            content: [{ type: 'tableCell', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Москва' }] }] }],
+          },
+        ],
+      },
+    ],
+  };
+
+  it('собирает текст из заголовков, абзацев и таблиц', () => {
+    expect(documentText(doc)).toBe('Отчёт Выручка выросла на 18% Москва');
+  });
+
+  it('обрезает фрагмент вокруг совпадения', () => {
+    const text = 'Начало документа. Здесь написано про выручку и рост. Конец.';
+    const excerpt = excerptAround(text, 'выручку', 10);
+    expect(excerpt).toContain('выручку');
+    expect(excerpt.startsWith('…')).toBe(true);
+    expect(excerpt.endsWith('…')).toBe(true);
+  });
+
+  it('возвращает начало текста, если совпадения нет', () => {
+    expect(excerptAround('Короткий текст', 'нет', 20)).toBe('Короткий текст');
   });
 });

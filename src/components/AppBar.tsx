@@ -4,6 +4,7 @@ import {
   Download,
   FileCode2,
   FilePlus2,
+  History,
   Moon,
   PanelLeft,
   LayoutTemplate,
@@ -29,6 +30,7 @@ interface AppBarProps {
   onExportHtml: () => void;
   onExportBackup: () => void;
   onRestoreBackup: () => void;
+  onHistory: () => void;
   onPrint: () => void;
   onToggleSidebar: () => void;
   onGoHome: () => void;
@@ -53,6 +55,7 @@ export function AppBar({
   onExportHtml,
   onExportBackup,
   onRestoreBackup,
+  onHistory,
   onPrint,
   onToggleSidebar,
   onGoHome,
@@ -102,6 +105,9 @@ export function AppBar({
         </button>
         <button className="popover__item" data-menu-item onClick={onExportHtml}>
           <FileCode2 size={16} /> Экспорт в HTML
+        </button>
+        <button className="popover__item" data-menu-item onClick={onHistory}>
+          <History size={16} /> История версий
         </button>
         <button className="popover__item" data-menu-item onClick={onPrint}>
           <Printer size={16} /> Печать или PDF

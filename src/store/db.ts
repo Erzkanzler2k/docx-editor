@@ -1,8 +1,9 @@
 /** Минимальная обёртка над IndexedDB: одна база, один стор документов. */
 
 const DB_NAME = 'docflow';
-const DB_VERSION = 1;
-const STORE = 'documents';
+const DB_VERSION = 2;
+const DOCUMENTS = 'documents';
+const VERSIONS = 'versions';
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -18,9 +19,14 @@ export function openDb(): Promise<IDBDatabase> {
 
     request.onupgradeneeded = () => {
       const db = request.result;
-      if (!db.objectStoreNames.contains(STORE)) {
-        const store = db.createObjectStore(STORE, { keyPath: 'id' });
+      if (!db.objectStoreNames.contains(DOCUMENTS)) {
+        const store = db.createObjectStore(DOCUMENTS, { keyPath: 'id' });
         store.createIndex('updatedAt', 'updatedAt');
+      }
+      if (!db.objectStoreNames.contains(VERSIONS)) {
+        const store = db.createObjectStore(VERSIONS, { keyPath: 'id' });
+        store.createIndex('documentId', 'documentId');
+        store.createIndex('createdAt', 'createdAt');
       }
     };
 
@@ -33,13 +39,14 @@ export function openDb(): Promise<IDBDatabase> {
 }
 
 async function withStore<T>(
+  storeName: string,
   mode: IDBTransactionMode,
   run: (store: IDBObjectStore) => IDBRequest<T> | Promise<T>,
 ): Promise<T> {
   const db = await openDb();
   return new Promise<T>((resolve, reject) => {
-    const tx = db.transaction(STORE, mode);
-    const store = tx.objectStore(STORE);
+    const tx = db.transaction(storeName, mode);
+    const store = tx.objectStore(storeName);
     let result: T;
 
     tx.oncomplete = () => resolve(result);
@@ -64,20 +71,26 @@ async function withStore<T>(
   });
 }
 
-export async function dbGetAll<T>(): Promise<T[]> {
-  return withStore('readonly', (store) => store.getAll() as IDBRequest<T[]>);
+export async function dbGetAll<T>(store = DOCUMENTS): Promise<T[]> {
+  return withStore(store, 'readonly', (objectStore) => objectStore.getAll() as IDBRequest<T[]>);
 }
 
-export async function dbGet<T>(id: string): Promise<T | undefined> {
-  return withStore('readonly', (store) => store.get(id) as IDBRequest<T | undefined>);
+export async function dbGet<T>(id: string, store = DOCUMENTS): Promise<T | undefined> {
+  return withStore(store, 'readonly', (objectStore) =>
+    objectStore.get(id) as IDBRequest<T | undefined>,
+  );
 }
 
-export async function dbPut<T>(value: T): Promise<void> {
-  await withStore('readwrite', (store) => store.put(value) as IDBRequest<IDBValidKey>);
+export async function dbPut<T>(value: T, store = DOCUMENTS): Promise<void> {
+  await withStore(store, 'readwrite', (objectStore) =>
+    objectStore.put(value) as IDBRequest<IDBValidKey>,
+  );
 }
 
-export async function dbDelete(id: string): Promise<void> {
-  await withStore('readwrite', (store) => store.delete(id) as IDBRequest<undefined>);
+export async function dbDelete(id: string, store = DOCUMENTS): Promise<void> {
+  await withStore(store, 'readwrite', (objectStore) =>
+    objectStore.delete(id) as IDBRequest<undefined>,
+  );
 }
 
 /** Только для тестов: закрыть и удалить базу, чтобы каждый тест был чистым. */

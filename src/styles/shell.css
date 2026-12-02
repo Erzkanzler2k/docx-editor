@@ -452,6 +452,16 @@
   color: var(--ink-3);
 }
 
+.doc-item__snippet {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
 .doc-item__menu {
   position: absolute;
   right: 4px;

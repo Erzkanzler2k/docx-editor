@@ -91,6 +91,26 @@ describe('приложение', () => {
     });
   });
 
+  it('открывает историю версий и показывает точку восстановления', async () => {
+    setRoute('#/app');
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByRole('tab', { name: 'Главная' });
+    await waitFor(() => {
+      expect(screen.getByText(/Документы · 1/)).toBeInTheDocument();
+    });
+
+    await user.click(document.querySelector('.appbar__file') as HTMLElement);
+    await user.click(screen.getByRole('button', { name: 'История версий' }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('История версий');
+    await waitFor(() => {
+      expect(within(dialog).getByRole('button', { name: 'Восстановить' })).toBeInTheDocument();
+    });
+  });
+
   it('Ctrl+Enter вставляет разрыв страницы', async () => {
     setRoute('#/app');
     render(<App />);

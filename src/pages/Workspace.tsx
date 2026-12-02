@@ -20,12 +20,18 @@ import {
   type Orientation,
 } from '../lib/page';
 import { matchShortcut } from '../lib/shortcuts';
-import { countWords } from '../lib/text';
+import { countWords, documentText } from '../lib/text';
 import { TEMPLATES, templateContent, type DocTemplate } from '../templates';
 import { downloadBlob } from '../io/download';
 import { exportHtml } from '../io/exportHtml';
 import { jsonToHtml } from '../io/jsonToHtml';
 import { backupFileName, buildBackup, parseBackup } from '../io/backup';
+import {
+  clearVersions,
+  listVersions,
+  saveVersion,
+  type VersionRecord,
+} from '../store/versions';
 import {
   createDocument,
   deleteDocument,
@@ -40,6 +46,7 @@ import {
 
 const MARGINS_KEY = 'docflow:margins';
 const ORIENTATION_KEY = 'docflow:orientation';
+const SNAPSHOT_INTERVAL = 2 * 60 * 1000;
 
 function normalizeUrl(input: string): string {
   const value = input.trim();
@@ -92,9 +99,13 @@ export function Workspace() {
   const [renameValue, setRenameValue] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<DocRecord | null>(null);
   const [imageAltOpen, setImageAltOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [historyItems, setHistoryItems] = useState<VersionRecord[]>([]);
   const [imageAltValue, setImageAltValue] = useState('');
 
   const currentIdRef = useRef<string | null>(null);
+  const titleRef = useRef(title);
+  const lastSnapshotRef = useRef<Record<string, number>>({});
   const editorRef = useRef<Editor | null>(null);
   const saveTimer = useRef<number | undefined>(undefined);
   const titleTimer = useRef<number | undefined>(undefined);
@@ -113,7 +124,15 @@ export function Workspace() {
     if (!id || !instance) return;
     setSaveState('saving');
     try {
-      await saveDocument(id, { content: instance.getJSON() });
+      const content = instance.getJSON();
+      await saveDocument(id, { content });
+
+      const now = Date.now();
+      if (now - (lastSnapshotRef.current[id] ?? 0) >= SNAPSHOT_INTERVAL) {
+        lastSnapshotRef.current[id] = now;
+        await saveVersion(id, titleRef.current, content);
+      }
+
       setSaveState('saved');
       await refreshList();
     } catch {
@@ -125,6 +144,10 @@ export function Workspace() {
   useEffect(() => {
     persistRef.current = persist;
   }, [persist]);
+
+  useEffect(() => {
+    titleRef.current = title;
+  }, [title]);
 
   const scheduleSave = useCallback(() => {
     setSaveState('dirty');
@@ -245,6 +268,11 @@ export function Workspace() {
       editor.commands.clearSearch();
       setTitle(record.title);
       setSaveState('saved');
+
+      const versions = await listVersions(currentId);
+      if (versions.length === 0) {
+        await saveVersion(currentId, record.title, record.content);
+      }
     })();
     return () => {
       cancelled = true;
@@ -574,6 +602,7 @@ export function Workspace() {
     const removedId = deleteTarget.id;
     setDeleteTarget(null);
     await deleteDocument(removedId);
+    await clearVersions(removedId);
     let list = await listDocuments();
     if (list.length === 0) {
       const created = await createDocument();
@@ -589,6 +618,27 @@ export function Workspace() {
     }
     toast('Документ удалён');
   }, [deleteTarget, toast]);
+
+  const openHistory = useCallback(async () => {
+    const id = currentIdRef.current;
+    if (!id) return;
+    setHistoryItems(await listVersions(id));
+    setHistoryOpen(true);
+  }, []);
+
+  const restoreVersion = useCallback(
+    async (version: VersionRecord) => {
+      const id = currentIdRef.current;
+      if (!id || !editor) return;
+      await saveVersion(id, titleRef.current, editor.getJSON());
+      editor.commands.setContent(version.content, { emitUpdate: false });
+      await saveDocument(id, { content: version.content });
+      lastSnapshotRef.current[id] = Date.now();
+      setHistoryOpen(false);
+      toast('Версия восстановлена');
+    },
+    [editor, toast],
+  );
 
   const onDuplicate = useCallback(
     async (doc: DocRecord) => {
@@ -637,6 +687,7 @@ export function Workspace() {
         onExportHtml={exportHtmlFile}
         onExportBackup={() => void exportBackup()}
         onRestoreBackup={() => backupInput.current?.click()}
+        onHistory={() => void openHistory()}
         onPrint={() => window.print()}
         onToggleSidebar={() => setSidebarOpen((value) => !value)}
         onGoHome={() => setSidebarOpen(false)}
@@ -852,6 +903,49 @@ export function Workspace() {
           <p className="modal__text">
             Alt-текст читают скринридеры и он сохраняется в .docx как описание изображения.
           </p>
+        </Modal>
+      ) : null}
+
+      {historyOpen ? (
+        <Modal
+          wide
+          title="История версий"
+          onClose={() => setHistoryOpen(false)}
+          footer={
+            <button className="btn" onClick={() => setHistoryOpen(false)}>
+              Закрыть
+            </button>
+          }
+        >
+          {historyItems.length === 0 ? (
+            <p className="modal__text">
+              Версий пока нет. Копия создаётся при открытии документа и каждые две минуты
+              работы — последние десять хранятся локально.
+            </p>
+          ) : (
+            <div className="version-list">
+              {historyItems.map((version) => (
+                <div className="version-row" key={version.id}>
+                  <div>
+                    <span className="version-row__time">
+                      {new Date(version.createdAt).toLocaleString('ru-RU', {
+                        day: 'numeric',
+                        month: 'long',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                      })}
+                    </span>
+                    <span className="version-row__meta">
+                      {countWords(documentText(version.content))} слов
+                    </span>
+                  </div>
+                  <button className="btn" onClick={() => void restoreVersion(version)}>
+                    Восстановить
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </Modal>
       ) : null}
 

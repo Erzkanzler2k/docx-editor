@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { DocRecord } from '../store/documents';
 import { formatRelative } from '../lib/utils';
+import { documentText, excerptAround } from '../lib/text';
 import { Dropdown } from './Dropdown';
 
 interface SidebarProps {
@@ -45,9 +46,18 @@ export function Sidebar({
   onClose,
 }: SidebarProps) {
   const query = search.trim().toLowerCase();
-  const visible = query
-    ? documents.filter((doc) => doc.title.toLowerCase().includes(query))
-    : documents;
+  const visible = documents
+    .map((doc) => {
+      const titleMatch = doc.title.toLowerCase().includes(query);
+      const text = query ? documentText(doc.content) : '';
+      const contentMatch = query ? text.toLowerCase().includes(query) : false;
+      return {
+        doc,
+        matched: !query || titleMatch || contentMatch,
+        snippet: contentMatch && !titleMatch ? excerptAround(text, search.trim()) : '',
+      };
+    })
+    .filter((item) => item.matched);
 
   return (
     <>
@@ -93,7 +103,7 @@ export function Sidebar({
               {query ? 'Ничего не найдено' : 'Пока нет документов. Создайте первый.'}
             </p>
           ) : (
-            visible.map((doc) => (
+            visible.map(({ doc, snippet }) => (
               <div className="doc-item-wrap" key={doc.id}>
                 <button
                   className="doc-item"
@@ -102,7 +112,11 @@ export function Sidebar({
                 >
                   <FileText size={16} className="doc-item__icon" aria-hidden="true" />
                   <span className="doc-item__name">{doc.title}</span>
-                  <span className="doc-item__meta">изменён {formatRelative(doc.updatedAt)}</span>
+                  {snippet ? (
+                    <span className="doc-item__snippet">{snippet}</span>
+                  ) : (
+                    <span className="doc-item__meta">изменён {formatRelative(doc.updatedAt)}</span>
+                  )}
                 </button>
                 <div className="doc-item__actions">
                   <Dropdown
