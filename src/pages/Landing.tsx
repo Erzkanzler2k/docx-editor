@@ -101,7 +101,7 @@ export function Landing() {
     <div className="landing" data-theme={theme}>
       <nav className="l-nav">
         <div className="l-wrap l-nav__inner">
-          <a className="brand" href="#/">
+          <a className="brand" href="#/" aria-label="DocFlow — на главную">
             <span className="brand__mark" aria-hidden="true">D</span>
             <span className="brand__name">DocFlow</span>
           </a>
@@ -361,10 +361,10 @@ export function Landing() {
 
       <footer className="l-foot">
         <div className="l-wrap l-foot__inner">
-          <span className="brand">
+          <a className="brand" href="#/" aria-label="DocFlow — на главную">
             <span className="brand__mark" aria-hidden="true">D</span>
             <span className="brand__name">DocFlow</span>
-          </span>
+          </a>
           <span>© 2026 · Бесплатный редактор документов .docx</span>
           <div className="l-foot__links">
             <a href="#features">Возможности</a>
