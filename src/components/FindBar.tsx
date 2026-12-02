@@ -35,6 +35,18 @@ export function FindBar({ editor, open, onClose }: FindBarProps) {
   }, [open]);
 
   useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        editor.commands.clearSearch();
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [editor, onClose, open]);
+
+  useEffect(() => {
     editor.commands.setSearchQuery(query, caseSensitive);
   }, [editor, query, caseSensitive]);
 

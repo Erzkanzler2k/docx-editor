@@ -18,6 +18,7 @@ import { TEMPLATES, templateContent, type DocTemplate } from '../templates';
 import { downloadBlob } from '../io/download';
 import { exportHtml } from '../io/exportHtml';
 import { jsonToHtml } from '../io/jsonToHtml';
+import { backupFileName, buildBackup, parseBackup } from '../io/backup';
 import {
   createDocument,
   deleteDocument,
@@ -77,6 +78,8 @@ export function Workspace() {
   const [renameTarget, setRenameTarget] = useState<DocRecord | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<DocRecord | null>(null);
+  const [imageAltOpen, setImageAltOpen] = useState(false);
+  const [imageAltValue, setImageAltValue] = useState('');
 
   const currentIdRef = useRef<string | null>(null);
   const editorRef = useRef<Editor | null>(null);
@@ -84,6 +87,7 @@ export function Workspace() {
   const titleTimer = useRef<number | undefined>(undefined);
   const docxInput = useRef<HTMLInputElement | null>(null);
   const imageInput = useRef<HTMLInputElement | null>(null);
+  const backupInput = useRef<HTMLInputElement | null>(null);
   const persistRef = useRef<() => Promise<void>>(async () => {});
 
   const refreshList = useCallback(async () => {
@@ -157,6 +161,38 @@ export function Workspace() {
 
   useEffect(() => {
     editorRef.current = editor;
+  }, [editor]);
+
+  // Перетаскивание картинок: слушаем в capture-фазе, чтобы ProseMirror
+  // не успел обработать drop по-своему.
+  useEffect(() => {
+    if (!editor) return;
+    const dom = editor.view.dom as HTMLElement;
+
+    const onDrop = (event: DragEvent) => {
+      const files = Array.from(event.dataTransfer?.files ?? []).filter((file) =>
+        file.type.startsWith('image/'),
+      );
+      const file = files[0];
+      if (!file) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      const coords = editor.view.posAtCoords({ left: event.clientX, top: event.clientY });
+      const pos = coords?.pos ?? editor.state.selection.from;
+
+      void readFileAsDataUrl(file).then((src) => {
+        editor
+          .chain()
+          .focus()
+          .insertContentAt(pos, { type: 'image', attrs: { src, alt: file.name } })
+          .run();
+      });
+    };
+
+    dom.addEventListener('drop', onDrop, true);
+    return () => dom.removeEventListener('drop', onDrop, true);
   }, [editor]);
 
   const tick = useEditorTick(editor);
@@ -304,6 +340,51 @@ export function Workspace() {
     }
   }, [editor, flush, margins, title, toast]);
 
+  const exportBackup = useCallback(async () => {
+    try {
+      const documents = await listDocuments();
+      const payload = buildBackup(documents);
+      downloadBlob(
+        new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }),
+        backupFileName(),
+      );
+      toast(`Резервная копия: ${documents.length} документов`);
+    } catch {
+      toast('Не удалось собрать резервную копию', 'error');
+    }
+  }, [toast]);
+
+  const restoreBackup = useCallback(
+    async (file: File) => {
+      if (file.size > 30 * 1024 * 1024) {
+        toast('Файл копии больше 30 МБ', 'error');
+        return;
+      }
+      try {
+        const documents = parseBackup(await file.text());
+        await flush();
+        let firstId: string | null = null;
+        for (const document of documents) {
+          const created = await createDocument({
+            title: document.title,
+            content: document.content,
+          });
+          firstId ??= created.id;
+        }
+        await refreshList();
+        if (firstId) {
+          currentIdRef.current = firstId;
+          setCurrentId(firstId);
+        }
+        setSidebarOpen(false);
+        toast(`Восстановлено документов: ${documents.length}`);
+      } catch (error) {
+        toast(error instanceof Error ? error.message : 'Не удалось восстановить копию', 'error');
+      }
+    },
+    [flush, refreshList, toast],
+  );
+
   const exportHtmlFile = useCallback(() => {
     if (!editor) return;
     const html = exportHtml(jsonToHtml(editor.getJSON()), title);
@@ -352,6 +433,17 @@ export function Workspace() {
     },
     [toast],
   );
+
+  const openAltDialog = useCallback(() => {
+    if (!editor) return;
+    setImageAltValue(String(editor.getAttributes('image').alt ?? ''));
+    setImageAltOpen(true);
+  }, [editor]);
+
+  const applyAlt = useCallback(() => {
+    editor?.chain().focus().updateAttributes('image', { alt: imageAltValue.trim() }).run();
+    setImageAltOpen(false);
+  }, [editor, imageAltValue]);
 
   const openLinkDialog = useCallback(() => {
     if (!editor) return;
@@ -523,6 +615,8 @@ export function Workspace() {
         onOpenDocx={() => docxInput.current?.click()}
         onSaveDocx={() => void saveDocx()}
         onExportHtml={exportHtmlFile}
+        onExportBackup={() => void exportBackup()}
+        onRestoreBackup={() => backupInput.current?.click()}
         onPrint={() => window.print()}
         onToggleSidebar={() => setSidebarOpen((value) => !value)}
         onGoHome={() => setSidebarOpen(false)}
@@ -564,7 +658,12 @@ export function Workspace() {
               onClose={() => setSidebarOpen(false)}
             />
 
-            <EditorPane editor={editor} zoom={zoom} margins={margins} />
+            <EditorPane
+              editor={editor}
+              zoom={zoom}
+              margins={margins}
+              onEditAlt={openAltDialog}
+            />
           </div>
 
           <StatusBar
@@ -590,6 +689,17 @@ export function Workspace() {
         onChange={(event) => {
           const file = event.target.files?.[0];
           if (file) void handleDocxFile(file);
+          event.target.value = '';
+        }}
+      />
+      <input
+        ref={backupInput}
+        type="file"
+        accept="application/json,.json"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) void restoreBackup(file);
           event.target.value = '';
         }}
       />
@@ -684,6 +794,40 @@ export function Workspace() {
               }}
             />
           </label>
+        </Modal>
+      ) : null}
+
+      {imageAltOpen ? (
+        <Modal
+          title="Alt-текст изображения"
+          onClose={() => setImageAltOpen(false)}
+          footer={
+            <>
+              <button className="btn" onClick={() => setImageAltOpen(false)}>
+                Отмена
+              </button>
+              <button className="btn btn--primary" onClick={applyAlt}>
+                Сохранить
+              </button>
+            </>
+          }
+        >
+          <label className="field">
+            <span className="field__label">Описание</span>
+            <input
+              className="text-input"
+              value={imageAltValue}
+              maxLength={200}
+              placeholder="Например: схема процесса согласования"
+              onChange={(event) => setImageAltValue(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') applyAlt();
+              }}
+            />
+          </label>
+          <p className="modal__text">
+            Alt-текст читают скринридеры и он сохраняется в .docx как описание изображения.
+          </p>
         </Modal>
       ) : null}
 

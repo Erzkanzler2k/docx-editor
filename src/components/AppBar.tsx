@@ -1,4 +1,6 @@
 import {
+  Archive,
+  ArchiveRestore,
   Download,
   FileCode2,
   FilePlus2,
@@ -25,6 +27,8 @@ interface AppBarProps {
   onOpenDocx: () => void;
   onSaveDocx: () => void;
   onExportHtml: () => void;
+  onExportBackup: () => void;
+  onRestoreBackup: () => void;
   onPrint: () => void;
   onToggleSidebar: () => void;
   onGoHome: () => void;
@@ -47,6 +51,8 @@ export function AppBar({
   onOpenDocx,
   onSaveDocx,
   onExportHtml,
+  onExportBackup,
+  onRestoreBackup,
   onPrint,
   onToggleSidebar,
   onGoHome,
@@ -100,6 +106,13 @@ export function AppBar({
         <button className="popover__item" data-menu-item onClick={onPrint}>
           <Printer size={16} /> Печать или PDF
           <span className="kbd">Ctrl+P</span>
+        </button>
+        <div className="popover__sep" />
+        <button className="popover__item" data-menu-item onClick={onExportBackup}>
+          <Archive size={16} /> Скачать резервную копию
+        </button>
+        <button className="popover__item" data-menu-item onClick={onRestoreBackup}>
+          <ArchiveRestore size={16} /> Восстановить из копии
         </button>
       </Dropdown>
 

@@ -17,9 +17,10 @@ interface EditorPaneProps {
   editor: Editor;
   zoom: number;
   margins: MarginPreset;
+  onEditAlt: () => void;
 }
 
-export function EditorPane({ editor, zoom, margins }: EditorPaneProps) {
+export function EditorPane({ editor, zoom, margins, onEditAlt }: EditorPaneProps) {
   const imageActive = editor.isActive('image');
   const imageWidth = String(editor.getAttributes('image').width ?? '');
 
@@ -51,6 +52,9 @@ export function EditorPane({ editor, zoom, margins }: EditorPaneProps) {
             onClick={() => editor.chain().focus().updateAttributes('image', { width: null }).run()}
           >
             Сбросить
+          </button>
+          <button className="image-bar__btn" onClick={onEditAlt}>
+            Alt-текст
           </button>
           <button
             className="image-bar__btn"
