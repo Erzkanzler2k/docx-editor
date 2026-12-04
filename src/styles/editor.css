@@ -366,10 +366,36 @@
   display: none;
 }
 
+/* Временный контейнер Paged.js: держим вне экрана, показываем только на печати. */
+#paged-print-root {
+  position: absolute;
+  left: -10000px;
+  top: 0;
+  width: 210mm;
+}
+
 @media print {
   @page {
     size: A4;
     margin: 20mm;
+  }
+
+  body.paged-printing .app {
+    display: none !important;
+  }
+
+  body.paged-printing #paged-print-root {
+    position: static;
+    left: auto;
+    width: auto;
+  }
+
+  body.paged-printing .pagedjs_pages {
+    background: #fff;
+  }
+
+  body.paged-printing .pagedjs_page {
+    box-shadow: none;
   }
 
   .print-header {

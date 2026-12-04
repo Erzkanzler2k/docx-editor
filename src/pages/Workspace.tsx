@@ -23,6 +23,7 @@ import {
 import { matchShortcut } from '../lib/shortcuts';
 import { countWords, documentText } from '../lib/text';
 import { selectedContent } from '../lib/selection';
+import { printWithPagedJs } from '../print/pagedPrint';
 import {
   DEFAULT_HEADER_SETTINGS,
   loadHeaderSettings,
@@ -517,6 +518,25 @@ export function Workspace() {
     [flush, refreshList, toast],
   );
 
+  const printDocument = useCallback(async () => {
+    if (!editor) return;
+    try {
+      await printWithPagedJs({
+        html: editor.getHTML(),
+        margins,
+        orientation,
+        defaults,
+        header: headerSettings.header,
+        footer: headerSettings.footer,
+        pageNumbers: headerSettings.pageNumbers,
+      });
+    } catch (error) {
+      console.error('[print] pagination failed', error);
+      toast('Не удалось разбить на страницы — печатаю как есть', 'error');
+      window.print();
+    }
+  }, [defaults, editor, headerSettings, margins, orientation, toast]);
+
   const exportSelection = useCallback(async () => {
     if (!editor) return;
     const content = selectedContent(editor);
@@ -807,7 +827,7 @@ export function Workspace() {
         onSettings={() => setSettingsOpen(true)}
         onHeaders={() => setHeadersOpen(true)}
         onExportSelection={() => void exportSelection()}
-        onPrint={() => window.print()}
+        onPrint={() => void printDocument()}
         onToggleSidebar={() => setSidebarOpen((value) => !value)}
         onGoHome={() => setSidebarOpen(false)}
       />
@@ -1081,8 +1101,8 @@ export function Workspace() {
             <span>Номера страниц в .docx</span>
           </label>
           <p className="modal__text">
-            В .docx колонтитулы и номера страниц настоящие. При печати из браузера текст
-            колонтитулов повторяется на каждой странице, а номера включает сам диалог печати.
+            Колонтитулы и номера страниц настоящие и в .docx, и при печати из браузера:
+            перед печатью документ разбивается на страницы A4.
           </p>
         </Modal>
       ) : null}
