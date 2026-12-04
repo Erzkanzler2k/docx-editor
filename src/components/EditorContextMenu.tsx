@@ -239,14 +239,23 @@ export function EditorContextMenu({ editor, onLink, onFind, onError }: EditorCon
   }, [menu, close]);
 
   useLayoutEffect(() => {
-    if (!menu || !panelRef.current) return;
-    const rect = panelRef.current.getBoundingClientRect();
-    const pad = 8;
-    let left = menu.x;
-    let top = menu.y;
-    if (left + rect.width > window.innerWidth - pad) left = window.innerWidth - pad - rect.width;
-    if (top + rect.height > window.innerHeight - pad) top = window.innerHeight - pad - rect.height;
-    setStyle({ top: Math.max(pad, top), left: Math.max(pad, left) });
+    if (!menu) return;
+
+    const place = () => {
+      if (!panelRef.current) return;
+      const rect = panelRef.current.getBoundingClientRect();
+      const pad = 8;
+      let left = menu.x;
+      let top = menu.y;
+      if (left + rect.width > window.innerWidth - pad) left = window.innerWidth - pad - rect.width;
+      if (top + rect.height > window.innerHeight - pad) top = window.innerHeight - pad - rect.height;
+      setStyle({ top: Math.max(pad, top), left: Math.max(pad, left) });
+    };
+
+    place();
+    // Второй замер после кадра: шрифты и иконки могут догрузиться и изменить высоту.
+    const frame = window.requestAnimationFrame(place);
+    return () => window.cancelAnimationFrame(frame);
   }, [menu]);
 
   if (!menu) return null;
