@@ -135,13 +135,39 @@ export async function printWithPagedJs(options: PagedPrintOptions): Promise<void
     source.className = 'paged-source';
     source.innerHTML = preparePrintHtml(options.html);
 
-    const previewer = new Previewer();
-    // Строка в stylesheets трактуется как URL: передаём CSS объектом.
-    await previewer.preview(
-      source,
-      [{ 'docflow-print.css': buildPrintCss(options) }],
-      container,
-    );
+    // Paged.js в Firefox бросает нефатальную ошибку из ResizeObserver
+    // (findEndToken → nextSibling) при первой раскладке. Гасим только её.
+    const ignorePagedResizeError = (event: ErrorEvent) => {
+      if (
+        event.message.includes('nextSibling') &&
+        /(src-|pagedjs)/.test(event.filename ?? '')
+      ) {
+        event.preventDefault();
+      }
+    };
+    window.addEventListener('error', ignorePagedResizeError);
+
+    try {
+      const previewer = new Previewer();
+      // Строка в stylesheets трактуется как URL: передаём CSS объектом.
+      const flow = await previewer.preview(
+        source,
+        [{ 'docflow-print.css': buildPrintCss(options) }],
+        container,
+      );
+
+      // После пагинации страницы статичны: отключаем ResizeObserver,
+      // чтобы смена media на print не запускала переверстку.
+      for (const page of flow.pages as Array<{ removeListeners?: () => void }>) {
+        try {
+          page?.removeListeners?.();
+        } catch {
+          // Страница уже очищена.
+        }
+      }
+    } finally {
+      window.removeEventListener('error', ignorePagedResizeError);
+    }
 
     document.body.classList.add('paged-printing');
 
