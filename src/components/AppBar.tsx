@@ -90,7 +90,6 @@ export function AppBar({
       <span className="appbar__divider" aria-hidden="true" />
 
       <Dropdown
-        ariaLabel="Файл"
         trigger={
           <button className="btn btn--ghost appbar__file">
             Файл <span aria-hidden="true" className="chev">▾</span>

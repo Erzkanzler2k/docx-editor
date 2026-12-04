@@ -132,7 +132,6 @@ function ColorMenu({
   return (
     <Dropdown
       align="left"
-      ariaLabel={kind === 'text' ? 'Цвет текста' : 'Цвет выделения'}
       trigger={
         <button
           type="button"
@@ -191,7 +190,6 @@ function TableGrid({ editor }: { editor: Editor }) {
 
   return (
     <Dropdown
-      ariaLabel="Вставить таблицу"
       trigger={
         <button type="button" className="ribbon-btn" title="Вставить таблицу" aria-label="Вставить таблицу">
           <Table size={16} />
@@ -298,7 +296,6 @@ export function Ribbon({
   const tableGroup = inTable ? (
     <Group label="Таблица">
       <Dropdown
-        ariaLabel="Таблица"
         trigger={
           <button className="ribbon-btn ribbon-btn--wide" title="Действия с таблицей">
             <Table size={16} /> Таблица

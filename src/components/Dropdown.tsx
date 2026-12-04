@@ -12,13 +12,12 @@ interface DropdownProps {
   trigger: ReactNode;
   children: ReactNode | ((close: () => void) => ReactNode);
   align?: 'left' | 'right';
-  ariaLabel?: string;
 }
 
 /**
  * Меню рендерится в портал: иначе лента с overflow-x обрезает поповеры.
  */
-export function Dropdown({ trigger, children, align = 'left', ariaLabel }: DropdownProps) {
+export function Dropdown({ trigger, children, align = 'left' }: DropdownProps) {
   const [open, setOpen] = useState(false);
   const [anchor, setAnchor] = useState({ top: 0, left: 0 });
   const [style, setStyle] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
@@ -83,15 +82,7 @@ export function Dropdown({ trigger, children, align = 'left', ariaLabel }: Dropd
 
   return (
     <div className="dd" ref={triggerRef}>
-      <div
-        role="button"
-        tabIndex={-1}
-        aria-label={ariaLabel}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        className="dd__trigger"
-        onClick={toggle}
-      >
+      <div className="dd__trigger" onClick={toggle}>
         {trigger}
       </div>
       {open

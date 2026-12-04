@@ -121,7 +121,6 @@ export function Sidebar({
                 <div className="doc-item__actions">
                   <Dropdown
                     align="right"
-                    ariaLabel={`Действия с документом ${doc.title}`}
                     trigger={
                       <button className="icon-btn" aria-label={`Действия: ${doc.title}`}>
                         <MoreHorizontal size={16} />
