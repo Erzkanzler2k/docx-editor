@@ -4,6 +4,7 @@ import { useEditor } from '@tiptap/react';
 import { AppBar, type SaveState } from '../components/AppBar';
 import { EditorPane, type MarginPreset } from '../components/EditorPane';
 import { FindBar } from '../components/FindBar';
+import { EditorContextMenu } from '../components/EditorContextMenu';
 import { Modal } from '../components/Modal';
 import { Ribbon } from '../components/Ribbon';
 import { Sidebar } from '../components/Sidebar';
@@ -832,6 +833,16 @@ export function Workspace() {
             open={findOpen}
             onClose={() => setFindOpen(false)}
             initialQuery={findSeed}
+          />
+
+          <EditorContextMenu
+            editor={editor}
+            onLink={openLinkDialog}
+            onFind={(query) => {
+              setFindSeed(query);
+              setFindOpen(true);
+            }}
+            onError={(message) => toast(message, 'error')}
           />
 
           <div className="workspace">
