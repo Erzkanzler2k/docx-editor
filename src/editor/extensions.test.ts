@@ -1,4 +1,5 @@
 import { Editor } from '@tiptap/core';
+import { CellSelection } from '@tiptap/pm/tables';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { buildExtensions } from './extensions';
 
@@ -86,6 +87,24 @@ describe('редактор: расширения и команды', () => {
 
     e.chain().focus().toggleBulletList().toggleOrderedList().run();
     expect(e.getJSON().content?.[0]?.type).toBe('orderedList');
+  });
+
+  it('вставляет строку выше и выделяет строку/колонку', () => {
+    const e = mount('<p></p>');
+    e.chain().focus().insertTable({ rows: 2, cols: 2, withHeaderRow: false }).run();
+
+    expect(e.chain().focus().addRowBefore().run()).toBe(true);
+    const table = e.getJSON().content?.find((node) => node.type === 'table');
+    expect(table?.content).toHaveLength(3);
+
+    expect(e.commands.selectRow()).toBe(true);
+    const rowSelection = e.state.selection as CellSelection;
+    expect(rowSelection).toBeInstanceOf(CellSelection);
+    expect(rowSelection.isRowSelection()).toBe(true);
+
+    expect(e.commands.selectColumn()).toBe(true);
+    const columnSelection = e.state.selection as CellSelection;
+    expect(columnSelection.isColSelection()).toBe(true);
   });
 
   it('вставляет таблицу с шапкой', () => {

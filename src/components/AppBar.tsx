@@ -10,6 +10,7 @@ import {
   PanelLeft,
   LayoutTemplate,
   Printer,
+  Scissors,
   Settings,
   Sun,
   Upload,
@@ -35,6 +36,7 @@ interface AppBarProps {
   onHistory: () => void;
   onSettings: () => void;
   onHeaders: () => void;
+  onExportSelection: () => void;
   onPrint: () => void;
   onToggleSidebar: () => void;
   onGoHome: () => void;
@@ -62,6 +64,7 @@ export function AppBar({
   onHistory,
   onSettings,
   onHeaders,
+  onExportSelection,
   onPrint,
   onToggleSidebar,
   onGoHome,
@@ -111,6 +114,9 @@ export function AppBar({
         </button>
         <button className="popover__item" data-menu-item onClick={onExportHtml}>
           <FileCode2 size={16} /> Экспорт в HTML
+        </button>
+        <button className="popover__item" data-menu-item onClick={onExportSelection}>
+          <Scissors size={16} /> Скачать выделенное
         </button>
         <button className="popover__item" data-menu-item onClick={onHistory}>
           <History size={16} /> История версий

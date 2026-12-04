@@ -324,6 +324,21 @@ export function Ribbon({
         <button
           className="popover__item"
           data-menu-item
+          onClick={() => editor.chain().focus().selectRow().run()}
+        >
+          <Rows3 size={16} /> Выделить строку
+        </button>
+        <button
+          className="popover__item"
+          data-menu-item
+          onClick={() => editor.chain().focus().selectColumn().run()}
+        >
+          <Columns3 size={16} /> Выделить колонку
+        </button>
+        <div className="popover__sep" />
+        <button
+          className="popover__item"
+          data-menu-item
           onClick={() => editor.chain().focus().mergeCells().run()}
         >
           <Merge size={16} /> Объединить ячейки

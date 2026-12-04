@@ -67,3 +67,6 @@ T01..T13 ── T14
 | T35 | Разделение бандла и prefetch | T12 | `lazy(Workspace)`, prefetch после `serviceWorker.ready`, офлайн-проверка |
 | T36 | Переход к совпадению из поиска | T27 | `pendingFindRef`, `initialQuery` в FindBar, подсветка и счётчик |
 | T37 | Focus trap в модалках | T17 | Tab/Shift+Tab зациклены, тест модалки |
+
+| T38 | Экспорт выделенного фрагмента | T20 | `selectedContent` через `serializeForClipboard`, пункт меню и тесты |
+| T39 | Выделение строки/колонки и вставка до | T23 | Команды `selectRow`/`selectColumn` на `TableMap`, пункты меню, тесты |

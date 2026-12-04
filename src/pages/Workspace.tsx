@@ -21,6 +21,7 @@ import {
 } from '../lib/page';
 import { matchShortcut } from '../lib/shortcuts';
 import { countWords, documentText } from '../lib/text';
+import { selectedContent } from '../lib/selection';
 import {
   DEFAULT_HEADER_SETTINGS,
   loadHeaderSettings,
@@ -515,6 +516,32 @@ export function Workspace() {
     [flush, refreshList, toast],
   );
 
+  const exportSelection = useCallback(async () => {
+    if (!editor) return;
+    const content = selectedContent(editor);
+    if (!content) {
+      toast('Сначала выделите фрагмент текста', 'error');
+      return;
+    }
+    try {
+      const { exportDocx } = await import('../io/exportDocx');
+      const name = `${title} — фрагмент`;
+      const blob = await exportDocx(content, name, {
+        margins,
+        orientation,
+        defaultFont: defaults.fontFamily,
+        defaultSizePt: defaults.fontSizePt,
+        headerText: headerSettings.header,
+        footerText: headerSettings.footer,
+        pageNumbers: headerSettings.pageNumbers,
+      });
+      downloadBlob(blob, docxFileName(name));
+      toast('Фрагмент скачан в .docx');
+    } catch {
+      toast('Не удалось сохранить фрагмент', 'error');
+    }
+  }, [defaults, editor, headerSettings, margins, orientation, title, toast]);
+
   const exportHtmlFile = useCallback(() => {
     if (!editor) return;
     const html = exportHtml(jsonToHtml(editor.getJSON()), title);
@@ -778,6 +805,7 @@ export function Workspace() {
         onHistory={() => void openHistory()}
         onSettings={() => setSettingsOpen(true)}
         onHeaders={() => setHeadersOpen(true)}
+        onExportSelection={() => void exportSelection()}
         onPrint={() => window.print()}
         onToggleSidebar={() => setSidebarOpen((value) => !value)}
         onGoHome={() => setSidebarOpen(false)}

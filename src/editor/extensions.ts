@@ -1,5 +1,6 @@
 import { Extension, Node, mergeAttributes } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
+import { CellSelection, TableMap } from '@tiptap/pm/tables';
 import StarterKit from '@tiptap/starter-kit';
 import { TextAlign } from '@tiptap/extension-text-align';
 import { TextStyle } from '@tiptap/extension-text-style';
@@ -31,6 +32,10 @@ declare module '@tiptap/core' {
     };
     docflowLineHeight: {
       setLineHeight: (value: string) => ReturnType;
+    };
+    docflowTableSelect: {
+      selectRow: () => ReturnType;
+      selectColumn: () => ReturnType;
     };
   }
 }
@@ -130,6 +135,74 @@ export const Indent = Extension.create<{ types: string[]; max: number; step: num
           const current = Number(state.selection.$from.parent.attrs.indent ?? 0);
           return commands.updateAttributes(type, { indent: Math.max(0, current - 1) });
         },
+    };
+  },
+});
+
+/** Выделение всей строки или колонки таблицы (в Tiptap таких команд нет). */
+export const TableSelect = Extension.create({
+  name: 'docflowTableSelect',
+  addCommands() {
+    const selectRect =
+      (axis: 'row' | 'column') =>
+      ({
+        state,
+        dispatch,
+      }: {
+        state: import('@tiptap/pm/state').EditorState;
+        dispatch?: (tr: import('@tiptap/pm/state').Transaction) => void;
+      }) => {
+        const { $from } = state.selection;
+
+        let tableDepth = -1;
+        let cellDepth = -1;
+        for (let depth = $from.depth; depth > 0; depth -= 1) {
+          const name = $from.node(depth).type.name;
+          if (name === 'table') tableDepth = depth;
+          if (name === 'tableCell' || name === 'tableHeader') cellDepth = depth;
+        }
+        if (tableDepth < 0 || cellDepth < 0) return false;
+
+        const table = $from.node(tableDepth);
+        const tableStart = $from.before(tableDepth);
+        const cellStart = $from.before(cellDepth);
+        const map = TableMap.get(table);
+
+        // Смещения в TableMap отсчитываются от начала таблицы; проверяем
+        // оба варианта базы, чтобы не зависеть от версии prosemirror-tables.
+        let rect: { left: number; top: number; right: number; bottom: number } | null = null;
+        let base = 0;
+        for (const candidate of [cellStart - tableStart, cellStart - tableStart - 1]) {
+          try {
+            rect = map.findCell(candidate);
+            base = cellStart - candidate;
+            break;
+          } catch {
+            rect = null;
+          }
+        }
+        if (!rect) return false;
+
+        const area =
+          axis === 'row'
+            ? { left: 0, right: map.width, top: rect.top, bottom: rect.bottom }
+            : { left: rect.left, right: rect.right, top: 0, bottom: map.height };
+
+        const cells = map.cellsInRect(area);
+        const first = cells[0];
+        const last = cells[cells.length - 1];
+        if (first === undefined || last === undefined) return false;
+
+        if (dispatch) {
+          const selection = CellSelection.create(state.doc, base + first, base + last);
+          dispatch(state.tr.setSelection(selection));
+        }
+        return true;
+      };
+
+    return {
+      selectRow: () => selectRect('row'),
+      selectColumn: () => selectRect('column'),
     };
   },
 });
@@ -302,6 +375,7 @@ export function buildExtensions() {
     TextAlign.configure({ types: ['heading', 'paragraph'] }),
     Indent,
     LineHeight,
+    TableSelect,
     PageBreak,
     ResizableImage.configure({ inline: false, allowBase64: true }),
     Table.configure({ resizable: true, allowTableNodeSelection: true }),
