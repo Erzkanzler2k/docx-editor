@@ -319,17 +319,15 @@
   }
 }
 
-@media (max-width: 900px) {
-  .ribbon-wrap::after {
-    content: '';
-    position: absolute;
-    right: 0;
-    top: 0;
-    bottom: 0;
-    width: 30px;
-    background: linear-gradient(to right, transparent, var(--paper));
-    pointer-events: none;
-  }
+.ribbon-wrap::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 32px;
+  background: linear-gradient(to right, transparent, var(--paper));
+  pointer-events: none;
 }
 
 .sidebar__title::before {
