@@ -53,8 +53,7 @@ const TABS: Array<{ id: TabId; label: string }> = [
 
 import { FONTS, PT_SIZES as SIZES } from '../lib/fonts';
 
-const TEXT_COLORS = ['#16181c', '#4b4f58', '#b42318', '#9a5b00', '#067647', '#2f55d4', '#7a3ea8'];
-const HIGHLIGHT_COLORS = ['#ffe58a', '#c8f7c5', '#cfe0ff', '#ffd6e7', '#f5e0b7', '#e4e4e4'];
+import { HIGHLIGHT_COLORS, TEXT_COLORS } from '../lib/colors';
 
 interface RibbonProps {
   editor: Editor;

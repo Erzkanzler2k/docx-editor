@@ -61,6 +61,52 @@ describe('контекстное меню редактора', () => {
     expect(onFind).toHaveBeenCalledWith('Привет мир');
   });
 
+  it('меняет регистр выделенного текста', async () => {
+    const user = userEvent.setup();
+    editor.commands.selectAll();
+    mountMenu();
+    fireEvent.contextMenu(editor.view.dom, { clientX: 50, clientY: 50 });
+    const menu = await screen.findByRole('menu');
+
+    await user.click(within(menu).getByRole('menuitem', { name: 'ВСЕ ПРОПИСНЫЕ' }));
+    expect(editor.getText()).toBe('ПРИВЕТ МИР');
+  });
+
+  it('увеличивает размер шрифта и выравнивает по центру', async () => {
+    const user = userEvent.setup();
+    editor.commands.selectAll();
+    mountMenu();
+    fireEvent.contextMenu(editor.view.dom, { clientX: 50, clientY: 50 });
+    let menu = await screen.findByRole('menu');
+    await user.click(within(menu).getByRole('menuitem', { name: 'Увеличить размер шрифта' }));
+
+    expect(editor.getHTML()).toContain('font-size: 12pt');
+
+    editor.commands.selectAll();
+    fireEvent.contextMenu(editor.view.dom, { clientX: 50, clientY: 50 });
+    menu = await screen.findByRole('menu');
+    await user.click(within(menu).getByRole('menuitem', { name: 'По центру' }));
+
+    expect(editor.getJSON().content?.[0]?.attrs?.textAlign).toBe('center');
+  });
+
+  it('открывает поиск в интернете по выделению', async () => {
+    const user = userEvent.setup();
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    editor.commands.selectAll();
+    mountMenu();
+    fireEvent.contextMenu(editor.view.dom, { clientX: 50, clientY: 50 });
+    const menu = await screen.findByRole('menu');
+
+    await user.click(within(menu).getByRole('menuitem', { name: 'Найти в интернете' }));
+    expect(open).toHaveBeenCalledWith(
+      expect.stringContaining('yandex.ru/search/?text=%D0%9F%D1%80%D0%B8%D0%B2%D0%B5%D1%82'),
+      '_blank',
+      'noopener,noreferrer',
+    );
+    open.mockRestore();
+  });
+
   it('без выделения вырезание и копирование недоступны', async () => {
     editor.commands.setTextSelection(3);
     mountMenu();
@@ -70,6 +116,6 @@ describe('контекстное меню редактора', () => {
 
     expect(within(menu).getByRole('menuitem', { name: /^Вырезать/ })).toBeDisabled();
     expect(within(menu).getByRole('menuitem', { name: /^Копировать/ })).toBeDisabled();
-    expect(within(menu).getByRole('menuitem', { name: /^Вставить/ })).toBeEnabled();
+    expect(within(menu).getByRole('menuitem', { name: 'Вставить' })).toBeEnabled();
   });
 });

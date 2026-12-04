@@ -34,3 +34,30 @@ export function excerptAround(text: string, query: string, radius = 40): string 
   const suffix = end < normalized.length ? '…' : '';
   return `${prefix}${normalized.slice(start, end).trim()}${suffix}`;
 }
+
+export type CaseMode = 'upper' | 'lower' | 'title';
+
+/** Меняет регистр участка текста, не трогая разметку вокруг. */
+export function transformCase(value: string, mode: CaseMode): string {
+  switch (mode) {
+    case 'upper':
+      return value.toLocaleUpperCase('ru-RU');
+    case 'lower':
+      return value.toLocaleLowerCase('ru-RU');
+    case 'title': {
+      let first = true;
+      return value
+        .toLocaleLowerCase('ru-RU')
+        .split(/(\s+)/)
+        .map((part) => {
+          if (/^\s+$/.test(part) || part === '') return part;
+          const result = first
+            ? part.charAt(0).toLocaleUpperCase('ru-RU') + part.slice(1)
+            : part;
+          first = false;
+          return result;
+        })
+        .join('');
+    }
+  }
+}

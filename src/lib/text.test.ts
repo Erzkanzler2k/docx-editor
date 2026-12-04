@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countWords, documentText, excerptAround } from './text';
+import { countWords, documentText, excerptAround, transformCase } from './text';
 
 describe('подсчёт слов', () => {
   it('считает русский текст', () => {
@@ -59,5 +59,22 @@ describe('текст документа', () => {
 
   it('возвращает начало текста, если совпадения нет', () => {
     expect(excerptAround('Короткий текст', 'нет', 20)).toBe('Короткий текст');
+  });
+});
+
+
+describe('регистр текста', () => {
+  it('делает верхний и нижний регистр', () => {
+    expect(transformCase('Привет мир', 'upper')).toBe('ПРИВЕТ МИР');
+    expect(transformCase('ПРИВЕТ МИР', 'lower')).toBe('привет мир');
+  });
+
+  it('делает заглавной только первую букву', () => {
+    expect(transformCase('привет мир', 'title')).toBe('Привет мир');
+    expect(transformCase('ПРИВЕТ МИР', 'title')).toBe('Привет мир');
+  });
+
+  it('сохраняет пробелы и пустые строки', () => {
+    expect(transformCase('  привет  мир  ', 'title')).toBe('  Привет  мир  ');
   });
 });
