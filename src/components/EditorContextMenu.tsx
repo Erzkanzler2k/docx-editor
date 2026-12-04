@@ -243,12 +243,14 @@ export function EditorContextMenu({ editor, onLink, onFind, onError }: EditorCon
 
     const place = () => {
       if (!panelRef.current) return;
-      const rect = panelRef.current.getBoundingClientRect();
+      // offsetWidth/offsetHeight не учитывают анимацию масштаба.
+      const width = panelRef.current.offsetWidth;
+      const height = panelRef.current.offsetHeight;
       const pad = 8;
       let left = menu.x;
       let top = menu.y;
-      if (left + rect.width > window.innerWidth - pad) left = window.innerWidth - pad - rect.width;
-      if (top + rect.height > window.innerHeight - pad) top = window.innerHeight - pad - rect.height;
+      if (left + width > window.innerWidth - pad) left = window.innerWidth - pad - width;
+      if (top + height > window.innerHeight - pad) top = window.innerHeight - pad - height;
       setStyle({ top: Math.max(pad, top), left: Math.max(pad, left) });
     };
 
