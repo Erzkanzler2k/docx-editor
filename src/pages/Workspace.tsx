@@ -86,11 +86,13 @@ export function Workspace() {
 
   const [documents, setDocuments] = useState<DocRecord[]>([]);
   const [currentId, setCurrentId] = useState<string | null>(null);
+  const [editorReady, setEditorReady] = useState(false);
   const [title, setTitle] = useState('Без названия');
   const [saveState, setSaveState] = useState<SaveState>('saved');
   const [search, setSearch] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [findOpen, setFindOpen] = useState(false);
+  const [findSeed, setFindSeed] = useState('');
   const [templatesOpen, setTemplatesOpen] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [margins, setMargins] = useState<MarginPreset>(() => {
@@ -125,6 +127,7 @@ export function Workspace() {
   const currentIdRef = useRef<string | null>(null);
   const titleRef = useRef(title);
   const lastSnapshotRef = useRef<Record<string, number>>({});
+  const pendingFindRef = useRef<string | null>(null);
   const editorRef = useRef<Editor | null>(null);
   const saveTimer = useRef<number | undefined>(undefined);
   const titleTimer = useRef<number | undefined>(undefined);
@@ -186,6 +189,9 @@ export function Workspace() {
     extensions: buildExtensions(),
     content: emptyDocument(),
     autofocus: false,
+    // С lazy-загрузкой редактор монтируется после Suspense: создаём его
+    // только когда DOM уже готов, иначе Tiptap обращается к отсутствующему view.
+    immediatelyRender: false,
     editorProps: {
       attributes: {
         class: 'tiptap',
@@ -216,6 +222,13 @@ export function Workspace() {
 
   useEffect(() => {
     editorRef.current = editor;
+    if (!editor) {
+      setEditorReady(false);
+      return;
+    }
+    // Первый кадр после монтирования: к этому моменту view уже существует.
+    const frame = window.requestAnimationFrame(() => setEditorReady(true));
+    return () => window.cancelAnimationFrame(frame);
   }, [editor]);
 
   // Перетаскивание картинок: слушаем в capture-фазе, чтобы ProseMirror
@@ -278,7 +291,7 @@ export function Workspace() {
 
   // Загрузка содержимого при переключении документа.
   useEffect(() => {
-    if (!editor || !currentId) return;
+    if (!editor || !currentId || !editorReady) return;
     let cancelled = false;
     void (async () => {
       const record = await getDocument(currentId);
@@ -288,6 +301,15 @@ export function Workspace() {
       setTitle(record.title);
       setSaveState('saved');
 
+      const pending = pendingFindRef.current;
+      if (pending) {
+        pendingFindRef.current = null;
+        editor.commands.setSearchQuery(pending);
+        editor.commands.findNext();
+        setFindSeed(pending);
+        setFindOpen(true);
+      }
+
       const versions = await listVersions(currentId);
       if (versions.length === 0) {
         await saveVersion(currentId, record.title, record.content);
@@ -296,7 +318,7 @@ export function Workspace() {
     return () => {
       cancelled = true;
     };
-  }, [editor, currentId]);
+  }, [editor, editorReady, currentId]);
 
   useEffect(() => {
     localStorage.setItem(DEFAULTS_KEY, JSON.stringify(defaults));
@@ -360,12 +382,19 @@ export function Workspace() {
   }, []);
 
   const selectDocument = useCallback(
-    async (id: string) => {
+    async (id: string, query?: string) => {
       if (id === currentIdRef.current) {
         setSidebarOpen(false);
+        if (query) {
+          editorRef.current?.commands.setSearchQuery(query);
+          editorRef.current?.commands.findNext();
+          setFindSeed(query);
+          setFindOpen(true);
+        }
         return;
       }
       await flush();
+      pendingFindRef.current = query ?? null;
       currentIdRef.current = id;
       setCurrentId(id);
       setSidebarOpen(false);
@@ -754,7 +783,7 @@ export function Workspace() {
         onGoHome={() => setSidebarOpen(false)}
       />
 
-      {editor ? (
+      {editor && editorReady ? (
         <>
           <Ribbon
             editor={editor}
@@ -770,7 +799,12 @@ export function Workspace() {
             onOrientationChange={setOrientation}
           />
 
-          <FindBar editor={editor} open={findOpen} onClose={() => setFindOpen(false)} />
+          <FindBar
+            editor={editor}
+            open={findOpen}
+            onClose={() => setFindOpen(false)}
+            initialQuery={findSeed}
+          />
 
           <div className="workspace">
             <Sidebar
@@ -778,7 +812,7 @@ export function Workspace() {
               currentId={currentId}
               search={search}
               onSearchChange={setSearch}
-              onSelect={(id) => void selectDocument(id)}
+              onSelect={(id, query) => void selectDocument(id, query)}
               onCreate={() => void createNew()}
               onTemplates={() => setTemplatesOpen(true)}
               onImport={() => docxInput.current?.click()}

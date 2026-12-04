@@ -8,9 +8,10 @@ interface FindBarProps {
   editor: Editor;
   open: boolean;
   onClose: () => void;
+  initialQuery?: string;
 }
 
-export function FindBar({ editor, open, onClose }: FindBarProps) {
+export function FindBar({ editor, open, onClose, initialQuery }: FindBarProps) {
   const [query, setQuery] = useState('');
   const [replacement, setReplacement] = useState('');
   const [caseSensitive, setCaseSensitive] = useState(false);
@@ -33,9 +34,10 @@ export function FindBar({ editor, open, onClose }: FindBarProps) {
 
   useEffect(() => {
     if (!open) return;
+    if (initialQuery) setQuery(initialQuery);
     inputRef.current?.focus();
     inputRef.current?.select();
-  }, [open]);
+  }, [open, initialQuery]);
 
   useEffect(() => {
     if (!open) return;

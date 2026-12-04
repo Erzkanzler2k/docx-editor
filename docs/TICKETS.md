@@ -63,3 +63,7 @@ T01..T13 ── T14
 | T33 | Ширины колонок в `.docx` | T23 | `colwidth` → `w:tcW` (px×15 twips), тест конверсии и ручная проверка |
 
 | T34 | Колонтитулы и номера страниц | T15, T33 | Настройки на документ, `Header`/`Footer` + `PAGE`/`NUMPAGES`, печатные fixed-элементы, тесты через fflate |
+
+| T35 | Разделение бандла и prefetch | T12 | `lazy(Workspace)`, prefetch после `serviceWorker.ready`, офлайн-проверка |
+| T36 | Переход к совпадению из поиска | T27 | `pendingFindRef`, `initialQuery` в FindBar, подсветка и счётчик |
+| T37 | Focus trap в модалках | T17 | Tab/Shift+Tab зациклены, тест модалки |

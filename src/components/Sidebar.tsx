@@ -19,7 +19,7 @@ interface SidebarProps {
   currentId: string | null;
   search: string;
   onSearchChange: (value: string) => void;
-  onSelect: (id: string) => void;
+  onSelect: (id: string, query?: string) => void;
   onCreate: () => void;
   onTemplates: () => void;
   onImport: () => void;
@@ -108,7 +108,7 @@ export function Sidebar({
                 <button
                   className="doc-item"
                   aria-current={doc.id === currentId}
-                  onClick={() => onSelect(doc.id)}
+                  onClick={() => onSelect(doc.id, query || undefined)}
                 >
                   <FileText size={16} className="doc-item__icon" aria-hidden="true" />
                   <span className="doc-item__name">{doc.title}</span>
