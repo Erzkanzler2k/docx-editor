@@ -79,7 +79,10 @@ export function EditorContextMenu({ editor, onLink, onFind, onError }: EditorCon
   const close = useCallback(() => setMenu(null), []);
 
   useEffect(() => {
-    const dom = editor.view.dom as HTMLElement;
+    // Меню работает по всему листу A4, как в Word, а не только по строке текста.
+    const dom =
+      (editor.view.dom.closest('.page') as HTMLElement | null) ??
+      (editor.view.dom as HTMLElement);
 
     const onContextMenu = (event: MouseEvent) => {
       if (!(event.target instanceof Node) || !dom.contains(event.target)) return;
