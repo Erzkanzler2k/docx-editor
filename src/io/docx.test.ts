@@ -11,7 +11,7 @@ import {
 } from 'docx';
 import mammoth from 'mammoth';
 import type { JSONContent } from '@tiptap/core';
-import { exportDocx, isHeaderRow, lineSpacing } from './exportDocx';
+import { exportDocx, isHeaderRow, lineSpacing, pxToTwips } from './exportDocx';
 import { docxFileName } from '../lib/utils';
 import { importDocx, sanitizeImportedHtml, htmlToPlainText } from './importDocx';
 import { exportHtml } from './exportHtml';
@@ -198,6 +198,12 @@ describe('экспорт .docx', () => {
     expect(lineSpacing('')).toBeUndefined();
     expect(lineSpacing(null)).toBeUndefined();
     expect(lineSpacing('abc')).toBeUndefined();
+  });
+
+  it('переводит ширину колонки в twips', () => {
+    expect(pxToTwips(100)).toBe(1500);
+    expect(pxToTwips(128)).toBe(1920);
+    expect(pxToTwips(0)).toBe(0);
   });
 
   it('распознаёт строку-шапку таблицы', () => {

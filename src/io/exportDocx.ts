@@ -50,6 +50,11 @@ export function lineSpacing(
   return { line: Math.round(numeric * 240), lineRule: LineRuleType.AUTO };
 }
 
+/** Пиксели экрана (96 dpi) в twips для OOXML. */
+export function pxToTwips(px: number): number {
+  return Math.round(px * 15);
+}
+
 /** Первая строка таблицы повторяется на каждой странице Word. */
 export function isHeaderRow(row: JSONContent): boolean {
   return (row.content ?? []).some((cell) => cell.type === 'tableHeader');
@@ -273,11 +278,20 @@ function tableToTable(node: JSONContent): Table {
   const rows = (node.content ?? []).map((row) => {
     const cells = (row.content ?? []).map((cell) => {
       const isHeader = cell.type === 'tableHeader';
+      const colwidth = Array.isArray(cell.attrs?.colwidth)
+        ? Number((cell.attrs.colwidth as unknown[])[0])
+        : 0;
+      const width =
+        Number.isFinite(colwidth) && colwidth > 0
+          ? { size: pxToTwips(colwidth), type: WidthType.DXA }
+          : undefined;
+
       return new TableCell({
         children: nodesToBlocks(cell.content),
         ...(isHeader
           ? { shading: { type: ShadingType.CLEAR, fill: 'F2F0EA', color: 'auto' } }
           : {}),
+        ...(width ? { width } : {}),
       });
     });
     return new TableRow({
@@ -341,7 +355,12 @@ function nodesToBlocks(nodes: JSONContent[] = [], listLevel = 0): Block[] {
 export async function exportDocx(
   content: JSONContent,
   title: string,
-  options: { margins?: MarginPreset; orientation?: Orientation } = {},
+  options: {
+    margins?: MarginPreset;
+    orientation?: Orientation;
+    defaultFont?: string;
+    defaultSizePt?: number;
+  } = {},
 ): Promise<Blob> {
   const blocks = nodesToBlocks(content.content);
   const children: Block[] = blocks.length > 0 ? blocks : [new Paragraph({ children: [] })];
@@ -353,7 +372,10 @@ export async function exportDocx(
     styles: {
       default: {
         document: {
-          run: { font: 'Calibri', size: 22 },
+          run: {
+            font: options.defaultFont ?? 'Calibri',
+            size: Math.round((options.defaultSizePt ?? 11) * 2),
+          },
           paragraph: { spacing: { after: 120 } },
         },
       },

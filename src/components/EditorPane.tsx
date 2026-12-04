@@ -3,6 +3,7 @@ import type { Editor } from '@tiptap/core';
 import { EditorContent } from '@tiptap/react';
 import { ImageIcon } from 'lucide-react';
 import { PAGE_PRESETS, pageWidth, type MarginPreset, type Orientation } from '../lib/page';
+import { ptToPx, type DocDefaults } from '../lib/fonts';
 
 export type { MarginPreset };
 
@@ -18,6 +19,7 @@ interface EditorPaneProps {
   zoom: number;
   margins: MarginPreset;
   orientation: Orientation;
+  defaults: DocDefaults;
   onEditAlt: () => void;
 }
 
@@ -26,6 +28,7 @@ export function EditorPane({
   zoom,
   margins,
   orientation,
+  defaults,
   onEditAlt,
 }: EditorPaneProps) {
   const imageActive = editor.isActive('image');
@@ -36,6 +39,8 @@ export function EditorPane({
     '--page-pad': PAGE_PRESETS[margins].padding,
     '--page-w': `${pageWidth(orientation)}px`,
     '--page-h': orientation === 'landscape' ? '794px' : '1123px',
+    '--doc-font': defaults.fontFamily,
+    '--doc-size': `${ptToPx(defaults.fontSizePt)}px`,
   } as CSSProperties;
 
   return (

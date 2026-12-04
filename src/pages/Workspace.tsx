@@ -21,6 +21,12 @@ import {
 } from '../lib/page';
 import { matchShortcut } from '../lib/shortcuts';
 import { countWords, documentText } from '../lib/text';
+import {
+  FONTS,
+  PT_SIZES,
+  parseDocDefaults,
+  type DocDefaults,
+} from '../lib/fonts';
 import { TEMPLATES, templateContent, type DocTemplate } from '../templates';
 import { downloadBlob } from '../io/download';
 import { exportHtml } from '../io/exportHtml';
@@ -47,6 +53,7 @@ import {
 const MARGINS_KEY = 'docflow:margins';
 const ORIENTATION_KEY = 'docflow:orientation';
 const SNAPSHOT_INTERVAL = 2 * 60 * 1000;
+const DEFAULTS_KEY = 'docflow:defaults';
 
 function normalizeUrl(input: string): string {
   const value = input.trim();
@@ -100,6 +107,10 @@ export function Workspace() {
   const [deleteTarget, setDeleteTarget] = useState<DocRecord | null>(null);
   const [imageAltOpen, setImageAltOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [defaults, setDefaults] = useState<DocDefaults>(() =>
+    parseDocDefaults(localStorage.getItem(DEFAULTS_KEY)),
+  );
   const [historyItems, setHistoryItems] = useState<VersionRecord[]>([]);
   const [imageAltValue, setImageAltValue] = useState('');
 
@@ -280,6 +291,10 @@ export function Workspace() {
   }, [editor, currentId]);
 
   useEffect(() => {
+    localStorage.setItem(DEFAULTS_KEY, JSON.stringify(defaults));
+  }, [defaults]);
+
+  useEffect(() => {
     localStorage.setItem(MARGINS_KEY, margins);
 
     let style = document.getElementById('print-margin') as HTMLStyleElement | null;
@@ -374,13 +389,18 @@ export function Workspace() {
     try {
       await flush();
       const { exportDocx } = await import('../io/exportDocx');
-      const blob = await exportDocx(editor.getJSON(), title, { margins, orientation });
+      const blob = await exportDocx(editor.getJSON(), title, {
+        margins,
+        orientation,
+        defaultFont: defaults.fontFamily,
+        defaultSizePt: defaults.fontSizePt,
+      });
       downloadBlob(blob, docxFileName(title));
       toast('Файл .docx скачан');
     } catch {
       toast('Не удалось собрать .docx', 'error');
     }
-  }, [editor, flush, margins, orientation, title, toast]);
+  }, [defaults, editor, flush, margins, orientation, title, toast]);
 
   const exportBackup = useCallback(async () => {
     try {
@@ -688,6 +708,7 @@ export function Workspace() {
         onExportBackup={() => void exportBackup()}
         onRestoreBackup={() => backupInput.current?.click()}
         onHistory={() => void openHistory()}
+        onSettings={() => setSettingsOpen(true)}
         onPrint={() => window.print()}
         onToggleSidebar={() => setSidebarOpen((value) => !value)}
         onGoHome={() => setSidebarOpen(false)}
@@ -736,6 +757,7 @@ export function Workspace() {
               zoom={zoom}
               margins={margins}
               orientation={orientation}
+              defaults={defaults}
               onEditAlt={openAltDialog}
             />
           </div>
@@ -903,6 +925,54 @@ export function Workspace() {
           <p className="modal__text">
             Alt-текст читают скринридеры и он сохраняется в .docx как описание изображения.
           </p>
+        </Modal>
+      ) : null}
+
+      {settingsOpen ? (
+        <Modal
+          title="Шрифт по умолчанию"
+          onClose={() => setSettingsOpen(false)}
+          footer={
+            <button className="btn btn--primary" onClick={() => setSettingsOpen(false)}>
+              Готово
+            </button>
+          }
+        >
+          <p className="modal__text">
+            Применяется к тексту без явного форматирования и к экспорту .docx.
+          </p>
+          <label className="field">
+            <span className="field__label">Гарнитура</span>
+            <select
+              className="text-input"
+              value={defaults.fontFamily}
+              onChange={(event) =>
+                setDefaults((value) => ({ ...value, fontFamily: event.target.value }))
+              }
+            >
+              {FONTS.map((font) => (
+                <option key={font} value={font}>
+                  {font}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span className="field__label">Размер, пункты</span>
+            <select
+              className="text-input"
+              value={defaults.fontSizePt}
+              onChange={(event) =>
+                setDefaults((value) => ({ ...value, fontSizePt: Number(event.target.value) }))
+              }
+            >
+              {PT_SIZES.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+          </label>
         </Modal>
       ) : null}
 

@@ -9,6 +9,7 @@ import {
   PanelLeft,
   LayoutTemplate,
   Printer,
+  Settings,
   Sun,
   Upload,
 } from 'lucide-react';
@@ -31,6 +32,7 @@ interface AppBarProps {
   onExportBackup: () => void;
   onRestoreBackup: () => void;
   onHistory: () => void;
+  onSettings: () => void;
   onPrint: () => void;
   onToggleSidebar: () => void;
   onGoHome: () => void;
@@ -56,6 +58,7 @@ export function AppBar({
   onExportBackup,
   onRestoreBackup,
   onHistory,
+  onSettings,
   onPrint,
   onToggleSidebar,
   onGoHome,
@@ -108,6 +111,9 @@ export function AppBar({
         </button>
         <button className="popover__item" data-menu-item onClick={onHistory}>
           <History size={16} /> История версий
+        </button>
+        <button className="popover__item" data-menu-item onClick={onSettings}>
+          <Settings size={16} /> Шрифт по умолчанию
         </button>
         <button className="popover__item" data-menu-item onClick={onPrint}>
           <Printer size={16} /> Печать или PDF

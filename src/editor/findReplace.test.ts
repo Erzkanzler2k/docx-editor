@@ -111,6 +111,13 @@ describe('поиск и замена в документе', () => {
     expect(searchState(e)?.matches).toHaveLength(1);
   });
 
+  it('подставляет группы регулярки при замене', () => {
+    const e = mount('<p>ivan@mail и anna@work</p>');
+    e.commands.setSearchQuery('(\\w+)@(\\w+)', false, false, true);
+    e.commands.replaceAll('$2@$1');
+    expect(e.getText()).toBe('mail@ivan и work@anna');
+  });
+
   it('заменяет все совпадения', () => {
     const e = mount('<p>кот и кот</p><p>кот</p>');
     e.commands.setSearchQuery('кот');

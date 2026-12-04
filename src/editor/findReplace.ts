@@ -31,6 +31,33 @@ function escapeRegex(value: string): string {
 }
 
 /** Все вхождения запроса в строке. Пустой запрос ничего не находит. */
+/** Раскрывает $1, $2, $& и $$ в строке замены для режима регулярки. */
+export function expandReplacement(
+  template: string,
+  matched: string,
+  query: string,
+  caseSensitive: boolean,
+  regexMode: boolean,
+): string {
+  if (!regexMode) return template;
+
+  let pattern: RegExp;
+  try {
+    pattern = new RegExp(query, caseSensitive ? '' : 'i');
+  } catch {
+    return template;
+  }
+
+  const found = pattern.exec(matched);
+  if (!found) return template;
+
+  return template.replace(/\$(\$|&|\d{1,2})/g, (_all, token: string) => {
+    if (token === '$') return '$';
+    if (token === '&') return found[0];
+    return found[Number(token)] ?? '';
+  });
+}
+
 export function isValidRegex(query: string): boolean {
   try {
     new RegExp(query);
@@ -338,7 +365,15 @@ export const FindReplace = Extension.create({
           if (!match) return false;
 
           if (dispatch) {
-            tr.insertText(replacement, match.from, match.to);
+            const matched = state.doc.textBetween(match.from, match.to, ' ');
+            const value = expandReplacement(
+              replacement,
+              matched,
+              current.query,
+              current.caseSensitive,
+              current.regex,
+            );
+            tr.insertText(value, match.from, match.to);
             tr.setMeta(FindReplaceKey, { type: 'current', index });
           }
           return true;
@@ -351,10 +386,21 @@ export const FindReplace = Extension.create({
           if (!current || current.matches.length === 0) return false;
 
           if (dispatch) {
-            // С конца, чтобы не сдвигать ещё не обработанные позиции.
+            // Значения считаем по исходному документу, вставляем с конца,
+            // чтобы не сдвигать ещё не обработанные позиции.
+            const values = current.matches.map((match) =>
+              expandReplacement(
+                replacement,
+                state.doc.textBetween(match.from, match.to, ' '),
+                current.query,
+                current.caseSensitive,
+                current.regex,
+              ),
+            );
             for (let i = current.matches.length - 1; i >= 0; i -= 1) {
               const match = current.matches[i];
-              if (match) tr.insertText(replacement, match.from, match.to);
+              const value = values[i];
+              if (match && value !== undefined) tr.insertText(value, match.from, match.to);
             }
             tr.setMeta(FindReplaceKey, { type: 'current', index: -1 });
           }
