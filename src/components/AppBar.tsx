@@ -5,6 +5,7 @@ import {
   FileCode2,
   FilePlus2,
   History,
+  PanelTop,
   Moon,
   PanelLeft,
   LayoutTemplate,
@@ -33,6 +34,7 @@ interface AppBarProps {
   onRestoreBackup: () => void;
   onHistory: () => void;
   onSettings: () => void;
+  onHeaders: () => void;
   onPrint: () => void;
   onToggleSidebar: () => void;
   onGoHome: () => void;
@@ -59,6 +61,7 @@ export function AppBar({
   onRestoreBackup,
   onHistory,
   onSettings,
+  onHeaders,
   onPrint,
   onToggleSidebar,
   onGoHome,
@@ -114,6 +117,9 @@ export function AppBar({
         </button>
         <button className="popover__item" data-menu-item onClick={onSettings}>
           <Settings size={16} /> Шрифт по умолчанию
+        </button>
+        <button className="popover__item" data-menu-item onClick={onHeaders}>
+          <PanelTop size={16} /> Колонтитулы
         </button>
         <button className="popover__item" data-menu-item onClick={onPrint}>
           <Printer size={16} /> Печать или PDF

@@ -4,6 +4,7 @@ import { EditorContent } from '@tiptap/react';
 import { ImageIcon } from 'lucide-react';
 import { PAGE_PRESETS, pageWidth, type MarginPreset, type Orientation } from '../lib/page';
 import { ptToPx, type DocDefaults } from '../lib/fonts';
+import type { HeaderSettings } from '../lib/headers';
 
 export type { MarginPreset };
 
@@ -20,6 +21,7 @@ interface EditorPaneProps {
   margins: MarginPreset;
   orientation: Orientation;
   defaults: DocDefaults;
+  headers: HeaderSettings;
   onEditAlt: () => void;
 }
 
@@ -29,6 +31,7 @@ export function EditorPane({
   margins,
   orientation,
   defaults,
+  headers,
   onEditAlt,
 }: EditorPaneProps) {
   const imageActive = editor.isActive('image');
@@ -45,6 +48,16 @@ export function EditorPane({
 
   return (
     <main className="canvas" style={style}>
+      {headers.header ? (
+        <div className="print-header" aria-hidden="true">
+          {headers.header}
+        </div>
+      ) : null}
+      {headers.footer ? (
+        <div className="print-footer" aria-hidden="true">
+          {headers.footer}
+        </div>
+      ) : null}
       {imageActive ? (
         <div className="image-bar" role="toolbar" aria-label="Размер изображения">
           <ImageIcon size={16} />

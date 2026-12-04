@@ -361,10 +361,37 @@
 
 /* ---------- печать ---------- */
 
+.print-header,
+.print-footer {
+  display: none;
+}
+
 @media print {
   @page {
     size: A4;
     margin: 20mm;
+  }
+
+  .print-header {
+    display: block;
+    position: fixed;
+    top: 6mm;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 9pt;
+    color: #5e554a;
+  }
+
+  .print-footer {
+    display: block;
+    position: fixed;
+    bottom: 6mm;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 9pt;
+    color: #5e554a;
   }
 
   html,

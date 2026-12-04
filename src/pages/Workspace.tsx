@@ -22,6 +22,12 @@ import {
 import { matchShortcut } from '../lib/shortcuts';
 import { countWords, documentText } from '../lib/text';
 import {
+  DEFAULT_HEADER_SETTINGS,
+  loadHeaderSettings,
+  saveHeaderSettings,
+  type HeaderSettings,
+} from '../lib/headers';
+import {
   FONTS,
   PT_SIZES,
   parseDocDefaults,
@@ -108,6 +114,8 @@ export function Workspace() {
   const [imageAltOpen, setImageAltOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [headersOpen, setHeadersOpen] = useState(false);
+  const [headersByDoc, setHeadersByDoc] = useState<Record<string, HeaderSettings>>({});
   const [defaults, setDefaults] = useState<DocDefaults>(() =>
     parseDocDefaults(localStorage.getItem(DEFAULTS_KEY)),
   );
@@ -295,6 +303,34 @@ export function Workspace() {
   }, [defaults]);
 
   useEffect(() => {
+    if (!currentId) return;
+    setHeadersByDoc((prev) =>
+      prev[currentId] ? prev : { ...prev, [currentId]: loadHeaderSettings(currentId) },
+    );
+  }, [currentId]);
+
+  useEffect(() => {
+    if (currentId && headersByDoc[currentId]) {
+      saveHeaderSettings(currentId, headersByDoc[currentId]);
+    }
+  }, [currentId, headersByDoc]);
+
+  const headerSettings =
+    (currentId ? headersByDoc[currentId] : undefined) ?? DEFAULT_HEADER_SETTINGS;
+
+  const patchHeaders = useCallback(
+    (patch: Partial<HeaderSettings>) => {
+      const id = currentIdRef.current;
+      if (!id) return;
+      setHeadersByDoc((prev) => ({
+        ...prev,
+        [id]: { ...(prev[id] ?? DEFAULT_HEADER_SETTINGS), ...patch },
+      }));
+    },
+    [],
+  );
+
+  useEffect(() => {
     localStorage.setItem(MARGINS_KEY, margins);
 
     let style = document.getElementById('print-margin') as HTMLStyleElement | null;
@@ -394,13 +430,16 @@ export function Workspace() {
         orientation,
         defaultFont: defaults.fontFamily,
         defaultSizePt: defaults.fontSizePt,
+        headerText: headerSettings.header,
+        footerText: headerSettings.footer,
+        pageNumbers: headerSettings.pageNumbers,
       });
       downloadBlob(blob, docxFileName(title));
       toast('Файл .docx скачан');
     } catch {
       toast('Не удалось собрать .docx', 'error');
     }
-  }, [defaults, editor, flush, margins, orientation, title, toast]);
+  }, [defaults, editor, flush, headerSettings, margins, orientation, title, toast]);
 
   const exportBackup = useCallback(async () => {
     try {
@@ -709,6 +748,7 @@ export function Workspace() {
         onRestoreBackup={() => backupInput.current?.click()}
         onHistory={() => void openHistory()}
         onSettings={() => setSettingsOpen(true)}
+        onHeaders={() => setHeadersOpen(true)}
         onPrint={() => window.print()}
         onToggleSidebar={() => setSidebarOpen((value) => !value)}
         onGoHome={() => setSidebarOpen(false)}
@@ -758,6 +798,7 @@ export function Workspace() {
               margins={margins}
               orientation={orientation}
               defaults={defaults}
+              headers={headerSettings}
               onEditAlt={openAltDialog}
             />
           </div>
@@ -924,6 +965,51 @@ export function Workspace() {
           </label>
           <p className="modal__text">
             Alt-текст читают скринридеры и он сохраняется в .docx как описание изображения.
+          </p>
+        </Modal>
+      ) : null}
+
+      {headersOpen ? (
+        <Modal
+          title="Колонтитулы"
+          onClose={() => setHeadersOpen(false)}
+          footer={
+            <button className="btn btn--primary" onClick={() => setHeadersOpen(false)}>
+              Готово
+            </button>
+          }
+        >
+          <label className="field">
+            <span className="field__label">Верхний колонтитул</span>
+            <input
+              className="text-input"
+              value={headerSettings.header}
+              maxLength={200}
+              placeholder="Например: Отчёт за квартал"
+              onChange={(event) => patchHeaders({ header: event.target.value })}
+            />
+          </label>
+          <label className="field">
+            <span className="field__label">Нижний колонтитул</span>
+            <input
+              className="text-input"
+              value={headerSettings.footer}
+              maxLength={200}
+              placeholder="Например: ООО «Ромашка»"
+              onChange={(event) => patchHeaders({ footer: event.target.value })}
+            />
+          </label>
+          <label className="checkbox-row">
+            <input
+              type="checkbox"
+              checked={headerSettings.pageNumbers}
+              onChange={(event) => patchHeaders({ pageNumbers: event.target.checked })}
+            />
+            <span>Номера страниц в .docx</span>
+          </label>
+          <p className="modal__text">
+            В .docx колонтитулы и номера страниц настоящие. При печати из браузера текст
+            колонтитулов повторяется на каждой странице, а номера включает сам диалог печати.
           </p>
         </Modal>
       ) : null}

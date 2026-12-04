@@ -5,6 +5,8 @@ import {
   BorderStyle,
   Document,
   ExternalHyperlink,
+  Footer,
+  Header,
   HeadingLevel,
   HighlightColor,
   ImageRun,
@@ -12,6 +14,7 @@ import {
   LineRuleType,
   Packer,
   PageBreak,
+  PageNumber,
   Paragraph,
   ShadingType,
   Table,
@@ -360,10 +363,47 @@ export async function exportDocx(
     orientation?: Orientation;
     defaultFont?: string;
     defaultSizePt?: number;
+    headerText?: string;
+    footerText?: string;
+    pageNumbers?: boolean;
   } = {},
 ): Promise<Blob> {
   const blocks = nodesToBlocks(content.content);
   const children: Block[] = blocks.length > 0 ? blocks : [new Paragraph({ children: [] })];
+
+  const headerText = options.headerText?.trim() ?? '';
+  const footerText = options.footerText?.trim() ?? '';
+  const pageNumbers = options.pageNumbers === true;
+
+  const headerBlock = headerText
+    ? new Header({
+        children: [
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            children: [new TextRun({ text: headerText, size: 18, color: '666B75' })],
+          }),
+        ],
+      })
+    : undefined;
+
+  const footerParts: Array<string | (typeof PageNumber)[keyof typeof PageNumber]> = [];
+  if (footerText) footerParts.push(footerText);
+  if (pageNumbers) {
+    if (footerText) footerParts.push('   ·   ');
+    footerParts.push('Стр. ', PageNumber.CURRENT, ' из ', PageNumber.TOTAL_PAGES);
+  }
+
+  const footerBlock =
+    footerParts.length > 0
+      ? new Footer({
+          children: [
+            new Paragraph({
+              alignment: AlignmentType.CENTER,
+              children: [new TextRun({ children: footerParts, size: 18, color: '666B75' })],
+            }),
+          ],
+        })
+      : undefined;
 
   const document = new Document({
     title: title.trim() || 'Документ',
@@ -399,6 +439,8 @@ export async function exportDocx(
     sections: [
       {
         properties: { page: sectionPage(options.margins, options.orientation) },
+        ...(headerBlock ? { headers: { default: headerBlock } } : {}),
+        ...(footerBlock ? { footers: { default: footerBlock } } : {}),
         children,
       },
     ],

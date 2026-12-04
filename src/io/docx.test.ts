@@ -10,6 +10,7 @@ import {
   TextRun,
 } from 'docx';
 import mammoth from 'mammoth';
+import { strFromU8, unzipSync } from 'fflate';
 import type { JSONContent } from '@tiptap/core';
 import { exportDocx, isHeaderRow, lineSpacing, pxToTwips } from './exportDocx';
 import { docxFileName } from '../lib/utils';
@@ -190,6 +191,31 @@ describe('экспорт .docx', () => {
   it('переживает документ без содержимого', async () => {
     const blob = await exportDocx({ type: 'doc', content: [] }, 'Пустой');
     expect(blob.size).toBeGreaterThan(100);
+  });
+
+  it('пишет колонтитулы и номера страниц', async () => {
+    const blob = await exportDocx(sampleContent, 'Договор', {
+      headerText: 'Отчёт за квартал',
+      footerText: 'ООО «Ромашка»',
+      pageNumbers: true,
+    });
+    const zip = unzipSync(new Uint8Array(await blob.arrayBuffer()));
+    const headerFile = zip['word/header1.xml'];
+    const footerFile = zip['word/footer1.xml'];
+
+    expect(headerFile).toBeDefined();
+    expect(footerFile).toBeDefined();
+    expect(strFromU8(headerFile!)).toContain('Отчёт за квартал');
+    const footer = strFromU8(footerFile!);
+    expect(footer).toContain('ООО «Ромашка»');
+    expect(footer).toMatch(/PAGE/);
+  });
+
+  it('не создаёт колонтитулы без текста', async () => {
+    const blob = await exportDocx({ type: 'doc', content: [] }, 'Пустой');
+    const zip = unzipSync(new Uint8Array(await blob.arrayBuffer()));
+    expect(zip['word/header1.xml']).toBeUndefined();
+    expect(zip['word/footer1.xml']).toBeUndefined();
   });
 
   it('маппит межстрочный интервал в OOXML', () => {
